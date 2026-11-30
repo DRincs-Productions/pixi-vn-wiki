@@ -28,39 +28,57 @@ By default, TypeScript does not enable the use of decorators. To enable the use 
 
 In a visual novel, it's very useful to be able to "skip," accelerate, or skip multiple `steps`, or automatically advance to the next `step` after a period of time.
 
-The suggested implementation for this feature is to create the following function:
+The suggested implementation is the one used by the [official React template](https://github.com/DRincs-Productions/pixi-vn-react-template): keep `skip` and `auto` as two independent settings, and let a single hook drive `narration.continue`.
+
+* **Skip** calls `continue` on a short interval (for example 100ms) while it is enabled. It pauses while a menu or dialog is open, so the player does not skip behind it.
+* **Auto** waits `autoTime` seconds after the last change and then calls `continue`. It does nothing while skip is enabled, while the text is still being typed, or while a menu is open.
+* **Only already completed scenes:** you can let skip advance only through `labels` the player has already finished, so new scenes are always read. To do this, check [`narration.queries.isCurrentLabelAlreadyCompleted`](/jsdoc/pixi-vn/index/interfaces/NarrationQueriesInterface#iscurrentlabelalreadycompleted) (available since version `1.9.11`) before each `continue`, and skip the tick when it is `false`.
 
 ```tsx title="React example"
-const [skipEnabled, setSkipEnabled] = useState<boolean>(false);
-const [autoEnabled, setAutoEnabled] = useState<boolean>(false);
-const [recheckSkipAuto, setRecheckSkipAuto] = useState<number>(0);
+const SKIP_DELAY = 100; // ms between two skipped steps
 
-useEffect(() => {
-    if (skipEnabled || autoEnabled) {
-        nextOnClick();
-    }
-}, [skipEnabled, recheckSkipAuto, autoEnabled]);
-
-function nextOnClick() {
-    narration
-        .continue({})
-        .then(() => {
-            if (skipEnabled) {
-                setTimeout(() => {
-                    setRecheckSkipAuto((p) => p + 1);
-                }, 0.2);
-            } else if (autoEnabled) {
-                setTimeout(() => {
-                    setRecheckSkipAuto((p) => p + 1);
-                }, 2);
-            }
-        })
-        .catch((e) => {
+export function useSkipAuto({
+    skipEnabled,
+    skipOnlyCompleted,
+    autoEnabled,
+    autoTime, // seconds
+    typewriterInProgress,
+    hasOpenMenu,
+}: {
+    skipEnabled: boolean;
+    skipOnlyCompleted: boolean;
+    autoEnabled: boolean;
+    autoTime: number;
+    typewriterInProgress: boolean;
+    hasOpenMenu: boolean;
+}) {
+    const goNext = useCallback(() => {
+        narration.continue({}).catch((e) => {
             // ...
         });
+    }, []);
+
+    // Skip: one step every SKIP_DELAY ms
+    useEffect(() => {
+        if (!skipEnabled || hasOpenMenu) return;
+        const id = setInterval(() => {
+            if (skipOnlyCompleted && !narration.queries.isCurrentLabelAlreadyCompleted) {
+                return; // new scene: the player has to read it
+            }
+            goNext();
+        }, SKIP_DELAY);
+        return () => clearInterval(id);
+    }, [skipEnabled, skipOnlyCompleted, hasOpenMenu, goNext]);
+
+    // Auto: wait autoTime seconds, then go on. Any change restarts the timer
+    useEffect(() => {
+        if (!autoEnabled || skipEnabled || typewriterInProgress || hasOpenMenu) return;
+        const id = setTimeout(goNext, autoTime * 1000);
+        return () => clearTimeout(id);
+    }, [autoEnabled, skipEnabled, typewriterInProgress, hasOpenMenu, autoTime, goNext]);
 }
 
-// Button for enable skip and auto ...
+// Buttons or hotkeys that change skipEnabled and autoEnabled ...
 ```
 
 </Accordion>
