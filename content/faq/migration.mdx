@@ -5,6 +5,36 @@ description: "How to upgrade pixi-vn, nqtr and pixi-vn-ink to a newer version: e
 
 ## pixi-vn
 
+### Migration to v1.10.0 — Anime.js animations
+
+Pixi’VN 1.10.0 uses Anime.js 5 for `canvas.animate`, `filters.animate`, transitions and effects. Update the options below when crossing that version. Pixi’VN canvas times are still in **seconds**.
+
+| Motion option | Pixi’VN with Anime.js |
+| --- | --- |
+| `repeat: 2` or `repeat: Infinity` | `loop: 2` or `loop: true` |
+| `repeatDelay: 0.2` | `loopDelay: 0.2` |
+| `repeatType: "reverse"` | `alternate: true` |
+| `type: "spring"` | `spring: { bounce: 0.2 }` |
+| `ease: "easeOut"` | An Anime.js ease such as `ease: "outQuad"` |
+| `times` | Per-tween `duration` in the keyframes |
+| `at` in a sequence segment | `position`, for example `"+=0.2"` or `"<<"` |
+
+Import `AnimationOptions`, `Keyframes` and the sequence types from `@drincs/pixi-vn/animejs`. `MotionAnimationOptions` is available from the optional `@drincs/pixi-vn/motion` subpath. Upgrade `@drincs/pixi-vn-json` to v1.17.0 for the new animation and transition schema. Recompile or update any JSON that uses the old options.
+
+For native Anime.js UI helpers, `animate`, `createTimeline` and `timeline` from `@drincs/pixi-vn/animejs` take milliseconds. See <DynamicLink href="/start/canvas-motion">Animate with Anime.js</DynamicLink> for examples.
+
+#### Restore older Motion animations
+
+If old saves may contain running Motion animations, install the optional `motion` dependency and import the legacy subpath in your game entry point before restoring the save. That import registers the `motion`, `motion-sequence` and `motion-filter` tickers.
+
+```sh
+npm install motion
+```
+
+```ts
+import "@drincs/pixi-vn/motion";
+```
+
 ### Migration from v1.9.3 to v1.9.4 — canvas transitions/effects namespaces, top-level `tickers`
 
 Version **1.9.4 is not released yet**. The changes below describe the upcoming release.
@@ -800,6 +830,20 @@ aliceRoom.addCommitment(aliceSleep); // [!code ++]
 ```
 
 ## pixi-vn-ink
+
+### Migration to Anime.js animation options (ink)
+
+Use Pixi’VN v1.10.0 and Pixi’VN JSON v1.17.0 with the matching Ink release. Update options in `# animate` tags and in transition or effect tags, then recompile the Ink into JSON. Durations and delays stay in seconds.
+
+```ink title="Before"
+# animate alien angle 360 options duration 1 ease "easeOut" repeat 2 repeatDelay 0.2
+```
+
+```ink title="After"
+# animate alien angle 360 options duration 1 ease "outQuad" loop 2 loopDelay 0.2
+```
+
+Use `loop true` for an infinite loop and `alternate true` to reverse direction on alternate iterations. For spring easing, use `spring \{"bounce":0.2\}`. Escape both braces so Ink treats the object as literal text. See <DynamicLink href="/ink/canvas#animate">Canvas animation tags</DynamicLink> for more examples.
 
 ### Migration from v1.0.x to v1.1.0 (ink)
 

@@ -1,21 +1,15 @@
 ---
-title: Animate (motion)
+title: Animate with Anime.js
 description: Learn how to animate Pixi’VN canvas components using the canvas.animate function, including examples of movement, rotation, fading, zooming, and mirroring.
 ---
 
-Pixi’VN allows developers to animate canvas components using a function called [`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate). This function is a re-implementation of the [`animate` function from the `motion` library](https://motion.dev/docs/animate), adapted to use PixiJS tickers for triggering animation events.
+[`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) uses [Anime.js](https://animejs.com/) starting in Pixi’VN 1.10.0. Pixi’VN uses a PixiJS ticker by default and tracks canvas animations so they can be saved and restored. Durations, delays and timeline offsets are in **seconds**.
 
-<Accordions>
-
-<Accordion title="What is motion?" id="what-is-motion">
-
-`motion` is a popular JavaScript library that provides a simple and powerful way to create animations. You can read more about it [here](https://motion.dev/).
-
-</Accordion>
-
-</Accordions>
+See the <DynamicLink href="/faq/migration#migration-to-v1100--animejs-animations">migration guide</DynamicLink> when upgrading a project from Motion.
 
 ## Use
+
+Configure the engine ticker through `Game.init` with `animationDriver: { mode: "pixi" }` (the default), `"animejs"` for the native loop, or `"pixi-auto"` to pause the PixiJS driver while idle.
 
 [`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) is one of the most commonly used functions in Pixi’VN and is designed to be straightforward — though the underlying concept may not be immediately obvious at first. The idea is simple: you define a **target state** for a canvas component (e.g. a position, scale, or opacity) and a **duration**, and Pixi’VN will smoothly transition the component to that state frame by frame. Once the target is reached, the animation ends automatically.
 
@@ -39,19 +33,19 @@ import { canvas, ImageSprite, newLabel, showImage } from "@drincs/pixi-vn";
 export const startLabel = newLabel("start", [
     async () => {
         const alien = await showImage("alien");
-        canvas.animate(alien, { xAlign: 1, yAlign: 0 }, { ease: "easeOut" });
+        canvas.animate(alien, { xAlign: 1, yAlign: 0 }, { ease: "outQuad" });
     },
     () =>
         canvas.animate<ImageSprite>(
             "alien",
             { xAlign: 1, yAlign: 1 },
-            { ease: "backOut" },
+            { ease: "outBack" },
         ),
     () =>
         canvas.animate<ImageSprite>(
             "alien",
             { xAlign: 0, yAlign: 1 },
-            { ease: "circIn" },
+            { ease: "inCirc" },
         ),
     () =>
         canvas.animate<ImageSprite>(
@@ -102,7 +96,7 @@ export const startLabel = newLabel("start", [
         canvas.animate(
             alien,
             { angle: 360 },
-            { duration: 1, type: "spring", repeat: Infinity, repeatDelay: 0.2 },
+            { spring: { duration: 1 }, loop: true, loopDelay: 0.2 },
         );
     },
 ]);
@@ -192,7 +186,7 @@ export const startLabel = newLabel("start", [
         canvas.animate(
             alien,
             { scaleX: 1, scaleY: 1 },
-            { ease: "circInOut", duration: 1 },
+            { ease: "inOutCirc", duration: 1 },
         );
     },
 ]);
@@ -277,7 +271,7 @@ export const manifest: AssetsManifest = {
 
 The [`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) function can also be used to create sequences of animations.
 
-To create a sequence, you can pass arrays as properties values in the keyframes object. In this case, you can use the [`times` property](https://motion.dev/docs/animate#times) to specify the timing of each keyframe.
+Pass an array of values to animate a property through several keyframes. To give individual tweens their own duration, pass objects such as `{ alpha: [{ to: 0.5, duration: 0.2 }, { to: 1, duration: 0.8 }] }`.
 
 For example:
 
@@ -291,7 +285,7 @@ canvas.animate(
         xAlign: [0, 1, 1, 0, 0],
         yAlign: [0, 0, 1, 1, 0],
     },
-    { repeat: Infinity, duration: 10 },
+    { loop: true, duration: 10 },
 );
 ```
 
@@ -323,13 +317,9 @@ export const manifest: AssetsManifest = {
 
 <Accordion title="Timeline sequences" id="timeline-sequences">
 
-:::warning
+Pass a list of `[keyframes]` or `[keyframes, options]` segments to animate the same canvas alias across multiple steps. Set each segment's `duration`, `ease` and optional `position`. A numeric position is measured in seconds from the start. Use `"+=0.2"` to start after a pause or `"<<"` to start alongside the previous segment. Pass playback options such as `loop` as the third argument.
 
-This method has some limitations compared to the previous one, such as restrictions on the [`repeat`](https://motion.dev/docs/animate#repeat) property due to the original `motion` library.
-
-:::
-
-Another way to create animation sequences with [`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) is by using a [timeline](https://motion.dev/docs/animate#timeline-sequences). This is useful when you want to chain multiple animations that are not strictly linear. You can provide an array of keyframes, where each keyframe is an object with the properties to animate and their values, along with optional animation options.
+Use `animejs.sequence` from `@drincs/pixi-vn/animejs` for sequences with different targets per step or named labels.
 
 For example:
 
@@ -340,13 +330,13 @@ const alien = await showImage("alien");
 canvas.animate(
     alien,
     [
-        [{ xAlign: 0, yAlign: 0 }, { ease: "circInOut" }],
-        [{ xAlign: 1, yAlign: 0 }, { ease: "backInOut" }],
+        [{ xAlign: 0, yAlign: 0 }, { ease: "inOutCirc" }],
+        [{ xAlign: 1, yAlign: 0 }, { ease: "inOutBack" }],
         [{ xAlign: 1, yAlign: 1 }, { ease: "linear" }],
-        [{ xAlign: 0, yAlign: 1 }, { ease: "anticipate" }],
-        [{ xAlign: 0, yAlign: 0 }, { ease: "easeOut" }],
+        [{ xAlign: 0, yAlign: 1 }, { ease: "inOutBack" }],
+        [{ xAlign: 0, yAlign: 0 }, { ease: "outQuad" }],
     ],
-    { repeat: 10, duration: 10 },
+    { loop: 10 },
 );
 ```
 
@@ -378,14 +368,36 @@ export const manifest: AssetsManifest = {
 
 <Accordion title="Animate PixiJS UI" id="animate-pixijs-ui">
 
-Pixi’VN also exposes the `animate` function directly from `motion`, which you can import as:
+For <DynamicLink href="/start/interface-pixijs">PixiJS UI</DynamicLink>, import `animate`, `createTimeline` or `timeline` from `@drincs/pixi-vn/animejs`. These helpers use native Anime.js parameters in **milliseconds** and their playback is outside the game save state.
 
 ```ts
-import { animate } from "@drincs/pixi-vn/motion";
+import { animate } from "@drincs/pixi-vn/animejs";
+
+animate(panel, { alpha: [0, 1], duration: 250 });
 ```
 
-Unlike `canvas.animate`, this function does **not** save the current animation state. This makes it more performant, and it is the right choice for animating <DynamicLink href="/start/interface-pixijs">PixiJS UI</DynamicLink> components — since PixiJS UI elements are not part of Pixi’VN's saved state anyway.
+If `motion` is installed, you can also use `animate` or `timeline` from `@drincs/pixi-vn/motion`. Those helpers take Motion options and durations in **seconds**.
 
 </Accordion>
 
 </Accordions>
+
+## AnimatorKit Editor
+
+Use Anime.js 5 and run `npx @animatorkit/editor` in your development project. Add a unique literal `id` to each native animation or timeline you want to edit. The editor's **Save** command updates the native Anime.js source. See the [editor workflow](https://animejs.com/documentation/editor/getting-started/workflow/) and the [official agent rules](https://animejs.com/documentation/editor/coding-agents/agents-md/).
+
+After saving, pass the saved, serializable parameters to `fromAnimeAnimation` to prepare a tracked Pixi’VN animation. The helper splits the parameters into keyframes and options and converts the times to seconds.
+
+```ts
+import { canvas } from "@drincs/pixi-vn";
+import { fromAnimeAnimation } from "@drincs/pixi-vn/animejs";
+
+const { keyframes, options } = fromAnimeAnimation({
+    id: "Hero reveal",
+    alpha: [0, 1],
+    duration: 800,
+});
+canvas.animate("hero", keyframes, options);
+```
+
+For a timeline, `fromAnimeSequence` converts animation and label steps into arguments for `animejs.sequence`. Supply Pixi’VN aliases as targets. These helpers take plain data after the editor has saved the source.
