@@ -5,6 +5,7 @@
 This repository is the documentation website (wiki) of **Pixi'VN**, a JavaScript/TypeScript engine for creating story-driven games (e.g. Visual Novels).
 
 - Built with Next.js and Fumadocs (`next dev --webpack`, `next build --webpack`).
+- Uses Bun for dependency installation and scripts. The Bun version is pinned in `package.json`. Run `bun install --frozen-lockfile` to install the locked dependencies.
 - Pages live in `content/` as `.md`/`.mdx` files, grouped by topic (`start`, `nqtr`, `ink`, `renpy`, `faq`, ...).
 - Translations are `<page>.<lang>.mdx` files next to the English page (see `content/CLAUDE.md` for the localization rules).
 
@@ -36,7 +37,7 @@ Translations are managed on Crowdin (project `764947`, configured in `crowdin.ym
 
 ## Build and run commands
 
-Do not start the wiki, run its development or preview server, or run a build/export command unless the user explicitly requests it. This includes commands such as `npm run dev`, `npm run build`, and `npm run export`.
+Do not start the wiki, run its development or preview server, or run a build/export command unless the user explicitly requests it. This includes commands such as `bun run dev`, `bun run build`, and `bun run export`.
 
 ## pixi-vn-examples
 

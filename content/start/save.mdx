@@ -661,8 +661,56 @@ Game.addOnError((error) => {
 ```
 
 <Callout type="warn">
-Renaming a label changes its id, so it counts as deleting it. Keep label ids stable across releases.
+Renaming a label changes its id, so it counts as deleting it, unless you migrate the saves as explained below.
 </Callout>
+
+### Removed canvas components and tickers
+
+If a save contains a canvas element whose <DynamicLink href="/start/canvas-components#custom-components">custom component</DynamicLink> was removed, or a <DynamicLink href="/start/canvas-tickers#create-your-own-ticker">custom ticker</DynamicLink> that no longer exists, only that element or ticker is skipped: the rest of the canvas and the sounds are restored. The error handlers receive a `PixiError` with code `"unregistered_element"`; for a canvas element, `error.canvasElementInfo` contains the saved data of the element.
+
+```ts title="main.ts"
+import { Game, PixiError, showImage } from "@drincs/pixi-vn";
+
+Game.addOnError(async (error) => {
+    if (error instanceof PixiError && error.code === "unregistered_element" && error.canvasElementInfo) {
+        // for example, show a placeholder instead of the removed element
+        await showImage("placeholder", "placeholder-image");
+    }
+});
+```
+
+### Renamed ids
+
+If a release renames a label, a character, a canvas component, a ticker or a filter, use [`migrateGameState`](/jsdoc/pixi-vn/index/functions/migrateGameState) in a [`Game.addOnRestoreGameState`](/jsdoc/pixi-vn/index/namespaces/Game/functions/addOnRestoreGameState) handler. It runs before the save is restored and renames the old ids everywhere in the save, history included, so the player can still go back after loading.
+
+```ts title="main.ts"
+import { Game, migrateGameState } from "@drincs/pixi-vn";
+
+Game.addOnRestoreGameState((save) =>
+    migrateGameState(save, {
+        labels: { old_intro: "intro" },
+        characters: { mc: "liam" }, // "mc@happy" becomes "liam@happy"
+        canvasComponents: { OldAlienSprite: "AlienSprite" },
+        tickers: { OldSpin: "Spin" },
+        filters: { OldGlow: "Glow" },
+    }),
+);
+```
+
+For other changes, `transformStepState` receives the current state of the save and every state saved in its history, and can modify them, for example to rename a storage variable:
+
+```ts title="main.ts"
+Game.addOnRestoreGameState((save) =>
+    migrateGameState(save, {
+        transformStepState: (state) => {
+            const item = state.storage.main.find((i) => i.key === "storage:old_variable");
+            if (item) item.key = "storage:new_variable";
+        },
+    }),
+);
+```
+
+Keep these migrations in your game for as long as players may still have saves made with the old version.
 
 </Accordion>
 

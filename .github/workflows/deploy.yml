@@ -17,20 +17,11 @@ jobs:
     permissions:
       contents: write
 
-    strategy:
-      matrix:
-        node-version: [24.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
     steps:
     - uses: actions/checkout@v4
       with:
         fetch-depth: 0
         token: ${{ secrets.GITHUB_TOKEN }}
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
     - name: Add crowdin files
       # Merge l10n_main branch into main branch
       run: |
@@ -39,17 +30,19 @@ jobs:
         git checkout main
         git fetch origin l10n_main
         git merge origin/l10n_main --no-edit --allow-unrelated-histories -X ours
+    - uses: oven-sh/setup-bun@v2
     - name: Sync redirects to firebase.json and vercel.json
-      run: node scripts/sync-redirects.js
-    - name: npm ci and build
+      run: bun scripts/sync-redirects.js
+    - name: Install dependencies and build
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         CROWDIN_TOKEN: ${{ secrets.CROWDIN_TOKEN }}
         CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
       run: |
-        npm ci
-        node scripts/fetch-schemas.js
-        NODE_OPTIONS=--max-old-space-size=6096 npm run build && npm run export
+        bun install --frozen-lockfile
+        bun scripts/fetch-schemas.js
+        bun run build
+        bun run export
     - name: Upload build artifact
       uses: actions/upload-artifact@v4
       with:
@@ -69,16 +62,17 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - uses: oven-sh/setup-bun@v2
     - name: Download build artifact
       uses: actions/download-artifact@v4
       with:
         name: dist
         path: out
     - name: Sync redirects to firebase.json
-      run: node scripts/sync-redirects.js
+      run: bun scripts/sync-redirects.js
     - name: Add catch-all redirect to pixi-vn.com in firebase.json
       run: |
-        node -e "
+        bun -e "
           const fs = require('fs');
           const f = JSON.parse(fs.readFileSync('firebase.json', 'utf-8'));
           f.hosting.redirects.push({ source: '/', destination: 'https://pixi-vn.com', type: 301 });
@@ -109,13 +103,14 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - uses: oven-sh/setup-bun@v2
     - name: Download build artifact
       uses: actions/download-artifact@v4
       with:
         name: dist
         path: out
     - name: Sync redirects to vercel.json
-      run: node scripts/sync-redirects.js
+      run: bun scripts/sync-redirects.js
     - name: Copy Vercel config to build output
       run: cp vercel.json out/vercel.json
     # https://github.com/amondnet/vercel-action
@@ -144,18 +139,17 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - uses: oven-sh/setup-bun@v2
     - name: Download build artifact
       uses: actions/download-artifact@v4
       with:
         name: dist
         path: out
     - name: Sync redirects to netlify.toml
-      run: node scripts/sync-redirects.js
-    - name: Install Netlify CLI
-      run: npm install -g netlify-cli
+      run: bun scripts/sync-redirects.js
     - name: Deploy to Netlify
       id: deploy
-      run: netlify deploy --dir=./out --prod --auth=${{ secrets.NETLIFY_AUTH_TOKEN }} --site=4ea09312-196a-4140-8b51-65c3e6315629
+      run: bunx --package netlify-cli netlify deploy --dir=./out --prod --auth=${{ secrets.NETLIFY_AUTH_TOKEN }} --site=4ea09312-196a-4140-8b51-65c3e6315629
     - name: Set deploy result
       id: result
       if: always()
@@ -175,6 +169,7 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    - uses: oven-sh/setup-bun@v2
     - name: Download build artifact
       uses: actions/download-artifact@v4
       with:
@@ -182,7 +177,7 @@ jobs:
         path: out
     - name: Generate _redirects for Cloudflare Pages
       run: |
-        node scripts/sync-redirects.js
+        bun scripts/sync-redirects.js
         cp _redirects out/_redirects
     # https://github.com/cloudflare/wrangler-action
     - name: Deploy to Cloudflare Pages
@@ -191,6 +186,7 @@ jobs:
       with:
         apiToken: ${{ secrets.CF_API_TOKEN }}
         accountId: ${{ secrets.CF_ACCOUNT_ID }}
+        packageManager: bun
         command: pages deploy out --project-name=pixi-vn
     - name: Set deploy result
       id: result
