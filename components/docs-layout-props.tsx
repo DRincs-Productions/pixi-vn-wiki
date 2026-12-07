@@ -382,17 +382,22 @@ export async function startTree(lang?: string): Promise<DocsLayoutProps["tree"]>
                         children: [
                             {
                                 type: "folder",
-                                name: t("canvas-motion"),
+                                name: t("canvas-animation"),
                                 index: {
                                     type: "page",
-                                    name: t("canvas-motion"),
-                                    url: `${preUrl}/start/canvas-motion`,
+                                    name: t("canvas-animation"),
+                                    url: `${preUrl}/start/canvas-animation`,
                                 },
                                 children: [
                                     {
                                         type: "page",
                                         name: t("canvas-articulated-animations-effects"),
                                         url: `${preUrl}/start/canvas-articulated-animations-effects`,
+                                    },
+                                    {
+                                        type: "page",
+                                        name: t("canvas-motion"),
+                                        url: `${preUrl}/start/canvas-motion`,
                                     },
                                 ],
                             },
