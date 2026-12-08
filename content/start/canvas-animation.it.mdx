@@ -1,0 +1,417 @@
+---
+title: Canvas animations
+description: Scopri come animare i componenti canvas di Pixi’VN utilizzando la funzione canvas.animate, con esempi di movimento, rotazione, dissolvenza, zoom e capovolgimento.
+---
+
+[`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) uses [Anime.js](https://animejs.com/) starting in Pixi’VN 1.10.0. Pixi’VN uses a PixiJS ticker by default and tracks canvas animations so they can be saved and restored. Durations, delays and timeline offsets are in **seconds**.
+
+See the <DynamicLink href="/faq/migration#migration-to-v1100--animejs-animations">migration guide</DynamicLink> when upgrading a project from Motion.
+
+## Utilizzo
+
+Configure the engine ticker through `Game.init` with `animationDriver: { mode: "pixi" }` (the default), `"animejs"` for the native loop, or `"pixi-auto"` to pause the PixiJS driver while idle.
+
+[`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) è una delle funzioni più usate in Pixi’VN ed è progettata per essere semplice da usare, anche se il concetto alla base potrebbe non essere immediatamente ovvio all'inizio. L'idea è semplice: definisci uno **stato di destinazione** per un componente canvas (ad es. una posizione, una scala o un'opacità) e una **durata**, e Pixi’VN farà passare gradualmente il componente a quello stato, fotogramma dopo fotogramma. Una volta raggiunto l'obiettivo, l'animazione termina automaticamente.
+
+Ad esempio, per spostare un componente nella posizione `{ x: 100, y: 50 }` in un secondo, passi `{ x: 100, y: 50 }` come [`keyframes`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#keyframes) e `{ duration: 1 }` come [`options`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#options). Il parametro [`keyframes`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#keyframes) definisce *cosa* raggiungere; [`options`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#options) definisce *come* arrivarci.
+
+:::warning
+
+[`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) crea internamente un Ticker. Per casi d'uso avanzati — come mettere in pausa, riprendere o interrompere un'animazione — puoi usare le <DynamicLink href="/start/canvas-tickers#functions">funzioni disponibili per controllare i Ticker di Pixi’VN</DynamicLink>.
+
+:::
+
+## Esempi
+
+<Accordions>
+
+<Accordion title="Movimento" id="move">
+
+```ts tab="content/labels/start.label.ts"
+import { canvas, ImageSprite, newLabel, showImage } from "@drincs/pixi-vn";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        const alien = await showImage("alien");
+        canvas.animate(alien, { xAlign: 1, yAlign: 0 }, { ease: "outQuad" });
+    },
+    () =>
+        canvas.animate<ImageSprite>(
+            "alien",
+            { xAlign: 1, yAlign: 1 },
+            { ease: "outBack" },
+        ),
+    () =>
+        canvas.animate<ImageSprite>(
+            "alien",
+            { xAlign: 0, yAlign: 1 },
+            { ease: "inCirc" },
+        ),
+    () =>
+        canvas.animate<ImageSprite>(
+            "alien",
+            { xAlign: 0, yAlign: 0 },
+            { ease: "linear" },
+        ),
+]);
+```
+
+```ts tab="assets/index.ts"
+import { AssetsManifest } from "@drincs/pixi-vn";
+
+/**
+ * Manifest for the assets used in the game.
+ * You can read more about the manifest here: https://pixijs.com/8.x/guides/components/assets#loading-multiple-assets
+ */
+export const manifest: AssetsManifest = {
+    bundles: [
+        {
+            name: "start",
+            assets: [
+                {
+                    alias: "alien",
+                    src: "https://pixijs.com/assets/eggHead.png",
+                },
+            ],
+        },
+    ],
+};
+```
+
+<PixiVnExample path="canvas/move" />
+
+</Accordion>
+
+<Accordion title="Rotazione" id="rotate">
+
+```ts tab="content/labels/start.label.ts"
+import { canvas, newLabel, showImage } from "@drincs/pixi-vn";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        const alien = await showImage("alien", "alien", {
+            align: 0.5,
+            anchor: 0.5,
+        });
+        canvas.animate(
+            alien,
+            { angle: 360 },
+            { spring: { duration: 1 }, loop: true, loopDelay: 0.2 },
+        );
+    },
+]);
+```
+
+```ts tab="assets/index.ts"
+import { AssetsManifest } from "@drincs/pixi-vn";
+
+/**
+ * Manifest for the assets used in the game.
+ * You can read more about the manifest here: https://pixijs.com/8.x/guides/components/assets#loading-multiple-assets
+ */
+export const manifest: AssetsManifest = {
+    bundles: [
+        {
+            name: "start",
+            assets: [
+                {
+                    alias: "alien",
+                    src: "https://pixijs.com/assets/eggHead.png",
+                },
+            ],
+        },
+    ],
+};
+```
+
+<PixiVnExample path="canvas/rotate" />
+
+</Accordion>
+
+<Accordion title="Dissolvenza" id="fade">
+
+```ts tab="content/labels/start.label.ts"
+import { canvas, newLabel, showImage } from "@drincs/pixi-vn";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        const alien = await showImage("alien", "alien", {
+            align: 0.5,
+            anchor: 0.5,
+            alpha: 0,
+        });
+        canvas.animate(alien, { alpha: 1 }, { ease: "linear", duration: 1 });
+    },
+]);
+```
+
+```ts tab="assets/index.ts"
+import { AssetsManifest } from "@drincs/pixi-vn";
+
+/**
+ * Manifest for the assets used in the game.
+ * You can read more about the manifest here: https://pixijs.com/8.x/guides/components/assets#loading-multiple-assets
+ */
+export const manifest: AssetsManifest = {
+    bundles: [
+        {
+            name: "start",
+            assets: [
+                {
+                    alias: "alien",
+                    src: "https://pixijs.com/assets/eggHead.png",
+                },
+            ],
+        },
+    ],
+};
+```
+
+<PixiVnExample path="canvas/fade" />
+
+</Accordion>
+
+<Accordion title="Zoom" id="zoom">
+
+```ts tab="content/labels/start.label.ts"
+import { canvas, newLabel, showImage } from "@drincs/pixi-vn";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        const alien = await showImage("alien", "alien", {
+            align: 0.5,
+            anchor: 0.5,
+            scale: 0,
+        });
+        canvas.animate(
+            alien,
+            { scaleX: 1, scaleY: 1 },
+            { ease: "inOutCirc", duration: 1 },
+        );
+    },
+]);
+```
+
+```ts tab="assets/index.ts"
+import { AssetsManifest } from "@drincs/pixi-vn";
+
+/**
+ * Manifest for the assets used in the game.
+ * You can read more about the manifest here: https://pixijs.com/8.x/guides/components/assets#loading-multiple-assets
+ */
+export const manifest: AssetsManifest = {
+    bundles: [
+        {
+            name: "start",
+            assets: [
+                {
+                    alias: "alien",
+                    src: "https://pixijs.com/assets/eggHead.png",
+                },
+            ],
+        },
+    ],
+};
+```
+
+<PixiVnExample path="canvas/zoom" />
+
+</Accordion>
+
+<Accordion title="Specchia" id="mirror">
+
+```ts tab="content/labels/start.label.ts"
+import { canvas, newLabel, showImage } from "@drincs/pixi-vn";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        const alien = await showImage("alien", "alien", {
+            align: 0.5,
+            anchor: 0.5,
+        });
+        canvas.animate(alien, { scaleX: -1 });
+    },
+    () => canvas.animate("alien", { scaleX: 1 }),
+]);
+```
+
+```ts tab="assets/index.ts"
+import { AssetsManifest } from "@drincs/pixi-vn";
+
+/**
+ * Manifest for the assets used in the game.
+ * You can read more about the manifest here: https://pixijs.com/8.x/guides/components/assets#loading-multiple-assets
+ */
+export const manifest: AssetsManifest = {
+    bundles: [
+        {
+            name: "start",
+            assets: [
+                {
+                    alias: "alien",
+                    src: "https://pixijs.com/assets/eggHead.png",
+                },
+            ],
+        },
+    ],
+};
+```
+
+<PixiVnExample path="canvas/mirror" />
+
+</Accordion>
+
+</Accordions>
+
+## Altre funzionalità
+
+<Accordions>
+
+<Accordion title="Sequenza" id="sequence">
+
+La funzione [`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) può essere usata anche per creare sequenze di animazioni.
+
+Pass an array of values to animate a property through several keyframes. To give individual tweens their own duration, pass objects such as `{ alpha: [{ to: 0.5, duration: 0.2 }, { to: 1, duration: 0.8 }] }`.
+
+Ad esempio:
+
+```ts tab="main.ts"
+import { canvas, showImage } from "@drincs/pixi-vn";
+
+const alien = await showImage("alien");
+canvas.animate(
+    alien,
+    {
+        xAlign: [0, 1, 1, 0, 0],
+        yAlign: [0, 0, 1, 1, 0],
+    },
+    { loop: true, duration: 10 },
+);
+```
+
+```ts tab="assets/index.ts"
+import { AssetsManifest } from "@drincs/pixi-vn";
+
+/**
+ * Manifest for the assets used in the game.
+ * You can read more about the manifest here: https://pixijs.com/8.x/guides/components/assets#loading-multiple-assets
+ */
+export const manifest: AssetsManifest = {
+    bundles: [
+        {
+            name: "start",
+            assets: [
+                {
+                    alias: "alien",
+                    src: "https://pixijs.com/assets/eggHead.png",
+                },
+            ],
+        },
+    ],
+};
+```
+
+<PixiVnExample path="canvas/sequence" />
+
+</Accordion>
+
+<Accordion title="Sequenze timeline" id="timeline-sequences">
+
+Pass a list of `[keyframes]` or `[keyframes, options]` segments to animate the same canvas alias across multiple steps. Set each segment's `duration`, `ease` and optional `position`. A numeric position is measured in seconds from the start. Use `"+=0.2"` to start after a pause or `"\<\<"` to start alongside the previous segment. Pass playback options such as `loop` as the third argument.
+
+Use `animejs.sequence` from `@drincs/pixi-vn/animejs` for sequences with different targets per step or named labels.
+
+Ad esempio:
+
+```ts tab="main.ts"
+import { canvas, showImage } from "@drincs/pixi-vn";
+
+const alien = await showImage("alien");
+canvas.animate(
+    alien,
+    [
+        [{ xAlign: 0, yAlign: 0 }, { ease: "inOutCirc" }],
+        [{ xAlign: 1, yAlign: 0 }, { ease: "inOutBack" }],
+        [{ xAlign: 1, yAlign: 1 }, { ease: "linear" }],
+        [{ xAlign: 0, yAlign: 1 }, { ease: "inOutBack" }],
+        [{ xAlign: 0, yAlign: 0 }, { ease: "outQuad" }],
+    ],
+    { loop: 10 },
+);
+```
+
+```ts tab="assets/index.ts"
+import { AssetsManifest } from "@drincs/pixi-vn";
+
+/**
+ * Manifest for the assets used in the game.
+ * You can read more about the manifest here: https://pixijs.com/8.x/guides/components/assets#loading-multiple-assets
+ */
+export const manifest: AssetsManifest = {
+    bundles: [
+        {
+            name: "start",
+            assets: [
+                {
+                    alias: "alien",
+                    src: "https://pixijs.com/assets/eggHead.png",
+                },
+            ],
+        },
+    ],
+};
+```
+
+<PixiVnExample path="canvas/motion-sequence" />
+
+</Accordion>
+
+<Accordion title="Animare PixiJS UI" id="animate-pixijs-ui">
+
+For <DynamicLink href="/start/interface-pixijs">PixiJS UI</DynamicLink>, import `animate`, `createTimeline` or `timeline` from `@drincs/pixi-vn/animejs`. These helpers use native Anime.js parameters in **milliseconds** and their playback is outside the game save state.
+
+```ts
+import { animate } from "@drincs/pixi-vn/animejs";
+
+animate(panel, { alpha: [0, 1], duration: 250 });
+```
+
+If `motion` is installed, you can also use `animate` or `timeline` from `@drincs/pixi-vn/motion`. Those helpers take Motion options and durations in **seconds**. See the <DynamicLink href="/start/canvas-motion">Motion module</DynamicLink>.
+
+</Accordion>
+
+</Accordions>
+
+## AnimatorKit Editor
+
+With Anime.js 5 installed, run the editor setup from the root of your Vite project, then start the dev server.
+
+```sh
+bunx @animatorkit/editor
+bun run dev
+```
+
+The setup adds the AnimatorKit Vite plugin. Open the example with the native animation running, select its unique literal `id` in the editor, adjust the keyframes or timing, and click **Save**. The editor updates the native Anime.js source. See the [installation guide](https://animejs.com/documentation/editor/getting-started/installation/), [editor workflow](https://animejs.com/documentation/editor/getting-started/workflow/), and [official agent rules](https://animejs.com/documentation/editor/coding-agents/agents-md/).
+
+After saving, pass the saved, serializable parameters to `fromAnimeAnimation` to prepare a tracked Pixi’VN animation. The helper splits the parameters into keyframes and options and converts the times to seconds.
+
+```ts
+import { canvas } from "@drincs/pixi-vn";
+import { fromAnimeAnimation } from "@drincs/pixi-vn/animejs";
+
+const { keyframes, options } = fromAnimeAnimation({
+    id: "Hero lift",
+    y: 180,
+    duration: 800,
+    ease: "outQuad",
+});
+canvas.animate("hero", keyframes, options);
+```
+
+For a timeline, `fromAnimeSequence` converts animation and label steps into arguments for `animejs.sequence`. Supply Pixi’VN aliases as targets. These helpers take plain data after the editor has saved the source.
+
+Open this example and advance from the native preview to the tracked Pixi’VN version.
+
+<PixiVnExample path="canvas/animatorkit" />
+
+For Ink, copy the converted values into an <DynamicLink href="/ink/canvas#animate">animation tag</DynamicLink>. The editor saves JavaScript source, and Pixi’VN's conversion helpers return data for the TypeScript APIs.
