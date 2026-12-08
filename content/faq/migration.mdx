@@ -5,7 +5,7 @@ description: "How to upgrade pixi-vn, nqtr and pixi-vn-ink to a newer version: e
 
 ## pixi-vn
 
-### Migration to v1.10.0 — Anime.js animations
+### Migration to v1.10.0 — Anime.js and deprecated API removals
 
 Pixi’VN 1.10.0 uses Anime.js 5 for `canvas.animate`, `filters.animate`, transitions and effects. Update the options below when crossing that version. Pixi’VN canvas times are still in **seconds**.
 
@@ -35,9 +35,49 @@ npm install motion
 import "@drincs/pixi-vn/motion";
 ```
 
-### Migration from v1.9.3 to v1.9.4 — canvas transitions/effects namespaces, top-level `tickers`
+#### Replace removed APIs
 
-Version **1.9.4 is not released yet**. The changes below describe the upcoming release.
+The previously deprecated flat transition exports now live under `transitions`. This applies to `showWithDissolve`, `showWithFade`, `removeWithDissolve`, `removeWithFade`, `moveIn`, `moveOut`, `zoomIn`, `zoomOut`, `pushIn` and `pushOut`. Use `effects.shakeEffect` for shakes. Both namespaces are available from the package root and from `@drincs/pixi-vn/canvas`.
+
+```ts
+import { effects, transitions } from "@drincs/pixi-vn";
+
+await transitions.moveIn("alice", "alice", { animateOldComponentOut: true });
+effects.shakeEffect("alice");
+```
+
+In `moveIn` and `zoomIn` options, replace `removeOldComponentWithMoveOut` and `removeOldComponentWithZoomOut` respectively with `animateOldComponentOut`. For the full calling patterns, see <DynamicLink href="/start/canvas-animation">Canvas animations</DynamicLink>.
+
+| Removed | Replacement |
+| --- | --- |
+| `canvas.gameLayer`, `canvas.addLayer`, `getLayer`, `removeLayer` | `canvas.layers.gameLayer`, `canvas.layers.add`, `get`, `remove` |
+| `canvas.addHtmlLayer`, `getHtmlLayer`, `removeHtmlLayer` | `canvas.htmlLayers.add`, `get`, `remove` |
+| `canvas.tickers`, `CanvasTickersInterface` | Import `tickers` and `TickersInterface` from `@drincs/pixi-vn` |
+| `canvas.transferTickers`, `findTicker`, `addTicker`, `unlinkComponentFromTicker` | `tickers.transfer`, `find`, `add`, `unlinkComponent` |
+| `canvas.currentTickers`, `currentTickersSteps` | `tickers.currentTickers`, `currentTickersSteps` |
+| `canvas.removeAllTickers`, `removeTicker`, `pauseTicker`, `resumeTicker`, `isTickerPaused` | `tickers.removeAll`, `remove`, `pause`, `resume`, `isPaused` |
+| `canvas.completeTickerOnStepEnd`, `forceCompletionOfTicker`, `onTickerComplete` | `tickers.completeOnStepEnd`, `forceCompletion`, `onComplete` |
+| `storage.setTempVariable`, `removeTempVariable` | `storage.temp.set`, `remove` |
+| `storage.setFlag`, `getFlag` | `storage.flags.set`, `get` |
+| `this.setStorageProperty<T>(key, value)` in a `StoredClassModel` subclass | `this.setStorageProperty(key, value)` |
+| `narration.openedLabels`, `currentLabel`, `closeCurrentLabel`, `closeAllLabels` | `narration.labels.opened`, `current`, `closeCurrent`, `closeAll` |
+| `narration.isLabelAlreadyCompleted`, `alreadyCurrentStepMadeChoices`, `isCurrentStepAlreadyOpened` | Same names under `narration.queries` |
+| `narration.getTimesLabelOpened`, `getTimesChoiceMade` | `narration.queries.timesLabelOpened`, `timesChoiceMade` |
+| `narration.selectChoice` | `narration.choices.select` |
+| `narration.inputValue`, `isRequiredInput`, `inputType`, `requestInput`, `removeInputRequest` | `narration.input.value`, `isRequired`, `type`, `request`, `removeRequest` |
+| `sound.playTransient`, `pauseUnsavedAll`, `resumeUnsavedAll`, `stopTransientAll` | `sound.unsaved.playTransient`, `pauseAll`, `resumeAll`, `stopTransientAll` |
+| `sound.addChannel`, `findChannel` | `sound.channels.add`, `find` |
+| `sound.add(alias, url)` | `Assets.add({ alias, src: url })` using `Assets` from `@drincs/pixi-vn` |
+| `sound.speedAll` | Set `playbackRate` on each sound instance or in its playback options |
+| `speed`, `muted` on media instances and sound playback options | `playbackRate`, `mute` |
+
+For `canvas.addTickersSequence` or `tickers.addSequence`, use `canvas.animate` or `animejs.sequence` for sequences of canvas property animations. `canvas.animate` sequences only accept keyframes, not `Ticker` instances: for a custom ticker class, write one ticker whose `fn` handles every phase (keep the current phase in its `args`, which are saved), or add the next ticker from your own code, for example in the next narration step. Ticker sequences saved by older versions are still restored and keep running.
+
+Vite clients that write to `POST /__pixi-vn/characters`, `POST /__pixi-vn/labels`, or `POST /__pixi-vn/assets/manifest` should provide that data through the `characters`, `labels` (or `content`), and `assetsManifest` options of `vitePluginPixivn`. The corresponding GET routes still serve development metadata. If you previously relied on `setupPixivnViteData()` to send the asset manifest from the browser, pass the manifest to the Vite plugin instead. The listener still sends canvas options.
+
+These API removals apply to application code. Pixi’VN still reads the legacy fields in older saved games.
+
+### Migration from v1.9.3 to v1.9.4 — canvas transitions/effects namespaces, top-level `tickers`
 
 #### Canvas transitions and effects namespaces
 
