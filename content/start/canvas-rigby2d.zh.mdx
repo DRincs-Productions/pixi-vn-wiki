@@ -1,0 +1,402 @@
+---
+title: Rigby2D
+description: How to use the Rigby2D integration in Pixi’VN to load skeletons, switch skins, play and layer animations on tracks, run animation sequences, and control models from TypeScript or ink.
+---
+
+<Accordions>
+
+<Accordion title="What is Rigby2D?" id="what-is-rigby2d">
+
+[Rigby2D](https://rigby2d.com/) is a 2D skeletal animation tool. As with Spine 2D, a character is a hierarchy of **bones** with images, meshes, and constraints attached to them. Animations move the bones rather than redrawing each frame.
+
+You export a character from Rigby2D (*File ▸ Export*) as a skeleton file (`.skel` or `.json`), an `.atlas` file, and its `.png` pages. The [Rigby2D runtime for PixiJS](https://rigby2d.com/docs/runtimes.html#pixijs) plays these files with meshes, skins, IK, physics, events, and layered animation tracks.
+
+</Accordion>
+
+</Accordions>
+
+In your **Pixi’VN** project, the Rigby2D integration displays and animates Rigby2D characters on the canvas.
+It wraps the [`@rigby2d/pixi-js`](https://www.npmjs.com/package/@rigby2d/pixi-js) runtime in the `Rigby` canvas component. You can position, animate, save, and restore it like any other Pixi’VN component.
+
+## 安装
+
+To install the Rigby2D package in an existing **Pixi’VN** project, use one of the following commands. The integration requires Pixi’VN **1.10.0 or later**.
+
+```npm
+npm install @drincs/pixi-vn-rigby2d @rigby2d/pixi-js
+```
+
+:::danger
+
+The library must be imported when the game is initialized, so that it can be used inside Lazy components and restored from a save.
+
+:::
+
+```ts title="main.ts"
+import "@drincs/pixi-vn-rigby2d";
+
+Game.init(body, {
+    // ...
+});
+```
+
+<Accordions>
+
+<Accordion title="ink" id="ink">
+
+You can enable Rigby2D hashtag commands in your **ink** scripts by using the `createRigbyHandler` function. Call it once, in the same file where you register the base hashtag commands. The ink integration also requires `zod`.
+
+```ts title="content/ink/hashtag-commands.ts"
+import { addBaseHashtagCommands } from "@drincs/pixi-vn-ink";
+import { createRigbyHandler } from "@drincs/pixi-vn-rigby2d/ink"; // [!code focus]
+
+addBaseHashtagCommands({ bundleIds, assetAliasIds });
+createRigbyHandler(); // [!code focus]
+```
+
+The `show`, `edit`, and `remove` hashtag commands can also be used with `rigby`, just like with any other canvas element. `show` and `remove` accept the usual entrance and exit transitions, such as `with dissolve`.
+
+</Accordion>
+
+<Accordion title="Agent Skills" id="agent-skills">
+
+Pixi’VN Rigby2D includes [Agent Skills](https://www.skills.sh/) for AI coding assistants. They cover the TypeScript integration and the ink commands.
+
+**Codex**:
+
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-rigby2d@latest --skill '*' --agent codex -g -y
+```
+
+**Claude Code**:
+
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-rigby2d@latest --skill '*' --agent claude-code -g -y
+```
+
+**其他智能体（通用）**：
+
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-rigby2d@latest --skill '*' --agent universal -g -y
+```
+
+</Accordion>
+
+</Accordions>
+
+## 使用方法
+
+You can use the `Rigby` component just like any other Pixi’VN component.
+However, you must first load its files with `Rigby.load`, passing the **URLs** of the skeleton and of the atlas. The atlas pages are loaded from the atlas’s folder. Loading the same pair again does nothing, and the constructor throws if the pair has not been loaded.
+
+Use the same URLs in the constructor. They are saved with the game, so they must remain available when a save is loaded.
+
+例如：
+
+```ts tab="Typescript" title="content/labels/start.label.ts" groupId="narrative_language"
+import { canvas, newLabel } from "@drincs/pixi-vn";
+import { Rigby } from "@drincs/pixi-vn-rigby2d";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        await Rigby.load("/mecha/mecha.json", "/mecha/mecha.atlas");
+        const mecha = new Rigby({
+            skeleton: "/mecha/mecha.json",
+            atlas: "/mecha/mecha.atlas",
+            xAlign: 0.5,
+            yAlign: 1,
+            scale: 2,
+            animation: "idle",
+            loop: true,
+        });
+        canvas.add("mecha", mecha);
+    },
+]);
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+=== start ===
+# show rigby mecha skeleton /mecha/mecha.json atlas /mecha/mecha.atlas xAlign 0.5 yAlign 1 scale 2 animation idle loop true
+-> DONE
+```
+
+In this example, the files are in the project’s `public/mecha/` folder. The `mecha` alias is the canvas alias: use it with `canvas.find\<Rigby>("mecha")` or `canvas.remove("mecha")`.
+
+<PixiVnExample path="rigby2d/show" />
+
+<Accordions>
+
+<Accordion title="皮肤" id="skin">
+
+A Rigby2D character can have multiple skins. Choose the initial one with the `skin` option, and switch at runtime with the `setSkin` function. Pass `null` to go back to the default skin. An unknown skin name is logged as an error instead of throwing.
+
+```ts tab="Typescript" title="content/labels/start.label.ts" groupId="narrative_language"
+import { canvas, newLabel } from "@drincs/pixi-vn";
+import { Rigby } from "@drincs/pixi-vn-rigby2d";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        await Rigby.load("/hero/hero.skel", "/hero/hero.atlas");
+        const hero = new Rigby({
+            skeleton: "/hero/hero.skel",
+            atlas: "/hero/hero.atlas",
+            skin: "casual",
+            xAlign: 0.5,
+            yAlign: 1,
+            animation: "idle",
+            loop: true,
+        });
+        canvas.add("hero", hero);
+    },
+    () => {
+        canvas.find<Rigby>("hero")?.setSkin("armor");
+    },
+]);
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+=== start ===
+# show rigby hero skeleton /hero/hero.skel atlas /hero/hero.atlas skin casual xAlign 0.5 yAlign 1 animation idle loop true
+# pause
+# change skin armor on rigby hero
+# pause
+-> DONE
+```
+
+The skin names come from your Rigby2D project. Use `skinNames` to list the skins of a loaded character.
+
+</Accordion>
+
+<Accordion title="动画" id="animation">
+
+There are two functions you can use to play a Rigby2D animation: `setAnimation` and `addAnimation`.
+
+* `setAnimation` immediately replaces whatever animation is playing on the track. Use `mix` to crossfade from the previous animation, in seconds.
+* `addAnimation` queues the animation so that it starts only after the current one on the track finishes. Use `delay` to wait before starting it, in seconds.
+
+Both functions use track 0 unless you pass `trackIndex`. Use `animationNames` to list the animations of a loaded character.
+
+```ts tab="Typescript" title="content/labels/start.label.ts" groupId="narrative_language"
+import { canvas, newLabel } from "@drincs/pixi-vn";
+import { Rigby } from "@drincs/pixi-vn-rigby2d";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        await Rigby.load("/mecha/mecha.json", "/mecha/mecha.atlas");
+        const mecha = new Rigby({
+            skeleton: "/mecha/mecha.json",
+            atlas: "/mecha/mecha.atlas",
+            xAlign: 0.5,
+            yAlign: 1,
+            scale: 2,
+            animation: "idle",
+            loop: true,
+        });
+        canvas.add("mecha", mecha);
+    },
+    () => {
+        canvas.find<Rigby>("mecha")?.setAnimation("walk", { loop: true, mix: 0.2 });
+    },
+    () => {
+        canvas.find<Rigby>("mecha")?.setAnimation("attack_01");
+        canvas.find<Rigby>("mecha")?.addAnimation("idle", { loop: true });
+    },
+]);
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+=== start ===
+# show rigby mecha skeleton /mecha/mecha.json atlas /mecha/mecha.atlas xAlign 0.5 yAlign 1 scale 2 animation idle loop true
+# pause
+# set animation walk on rigby mecha loop true mix 0.2
+# pause
+# set animation attack_01 on rigby mecha
+# play idle on rigby mecha loop true
+# pause
+-> DONE
+```
+
+In ink, `# set animation` calls `setAnimation` and `# play` calls `addAnimation`.
+
+<PixiVnExample path="rigby2d/animation" />
+
+:::info
+
+By default, an animation started with `setAnimation`, `addAnimation`, or `playSequence` stops when the player continues to the next step. Pass `completeOnContinue: false` to keep it playing across steps.
+
+:::
+
+</Accordion>
+
+<Accordion title="Tracks" id="tracks">
+
+Animations play on numbered tracks, starting from 0, and a higher track is applied on top of the lower ones. This lets you combine animations: for example, a looping body animation on track 0 and a facial expression on track 1.
+
+```ts tab="Typescript" title="content/labels/start.label.ts" groupId="narrative_language"
+import { canvas, newLabel } from "@drincs/pixi-vn";
+import { Rigby } from "@drincs/pixi-vn-rigby2d";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        await Rigby.load("/nila/nila.skel", "/nila/nila.atlas");
+        const nila = new Rigby({
+            skeleton: "/nila/nila.skel",
+            atlas: "/nila/nila.atlas",
+            xAlign: 0.5,
+            yAlign: 1,
+            scale: 0.3,
+            animation: "idle",
+            loop: true,
+        });
+        canvas.add("nila", nila);
+    },
+    () => {
+        // Track 1 plays on top of the idle animation on track 0.
+        canvas.find<Rigby>("nila")?.setAnimation("wink", { trackIndex: 1, loop: true });
+    },
+    () => {
+        canvas.find<Rigby>("nila")?.setAnimation("happy", { trackIndex: 1, loop: true, mix: 0.3 });
+    },
+    () => {
+        canvas.find<Rigby>("nila")?.clearTrack(1);
+    },
+]);
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+=== start ===
+# show rigby nila skeleton /nila/nila.skel atlas /nila/nila.atlas xAlign 0.5 yAlign 1 scale 0.3 animation idle loop true
+# pause
+# set animation wink on rigby nila trackIndex 1 loop true
+# pause
+# set animation happy on rigby nila trackIndex 1 loop true mix 0.3
+# pause
+# clear track 1 on rigby nila
+# pause
+-> DONE
+```
+
+<PixiVnExample path="rigby2d/tracks" />
+
+</Accordion>
+
+<Accordion title="Rigby2D + Anime.js animations" id="animejs">
+
+You can combine Rigby2D animations with Pixi’VN's Anime.js animations ([`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate)). The skeleton keeps playing its animation while `canvas.animate` moves, scales, or fades the whole model. In the example below, the mecha walks in from the left and stops in the center.
+
+```ts title="content/labels/start.label.ts"
+import { canvas, newLabel } from "@drincs/pixi-vn";
+import { Rigby } from "@drincs/pixi-vn-rigby2d";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        await Rigby.load("/mecha/mecha.json", "/mecha/mecha.atlas");
+        const mecha = new Rigby({
+            skeleton: "/mecha/mecha.json",
+            atlas: "/mecha/mecha.atlas",
+            xAlign: 0,
+            yAlign: 1,
+            scale: 2,
+            animation: "walk",
+            loop: true,
+        });
+        canvas.add("mecha", mecha);
+        canvas.animate(mecha, { xAlign: 0.5 }, { duration: 3, ease: "linear" });
+    },
+    () => {
+        canvas.find<Rigby>("mecha")?.setAnimation("idle", { loop: true, mix: 0.2 });
+    },
+]);
+```
+
+<PixiVnExample path="rigby2d/animejs" />
+
+</Accordion>
+
+<Accordion title="动画序列" id="animation-sequence">
+
+You can create animation sequences with the `playSequence` function. It plays the animations on one track, one after another, using an Anime.js timeline.
+
+* A name on its own plays the animation for its original length.
+* In a `[name, options]` tuple, you can set `duration`, `delay`, `mix`, and `loop` for that entry. Times are in **seconds**.
+* The second argument accepts the timing options of the timeline, such as `loop` and `loopDelay`, plus `trackIndex` and `completeOnContinue`. If you omit `trackIndex`, the sequence uses a new track.
+
+```ts title="content/labels/start.label.ts"
+import { canvas, newLabel } from "@drincs/pixi-vn";
+import { Rigby } from "@drincs/pixi-vn-rigby2d";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        await Rigby.load("/mecha/mecha.json", "/mecha/mecha.atlas");
+        const mecha = new Rigby({
+            skeleton: "/mecha/mecha.json",
+            atlas: "/mecha/mecha.atlas",
+            xAlign: 0.5,
+            yAlign: 1,
+            scale: 2,
+        });
+        canvas.add("mecha", mecha);
+        mecha.playSequence(
+            [["walk", { loop: true, duration: 2 }], "attack_01", ["idle", { loop: true, duration: 1 }]],
+            { loop: true },
+        );
+    },
+]);
+```
+
+`playSequence` returns the Anime.js timeline. Its controls, such as `seek()`, use **milliseconds**. There is no ink command for `playSequence`: to start a sequence from ink, register a <DynamicLink href="/ink/hashtag">custom hashtag command</DynamicLink> that calls it.
+
+<PixiVnExample path="rigby2d/animation-sequence" />
+
+</Accordion>
+
+<Accordion title="清除轨道" id="clear-tracks">
+
+You can stop Rigby2D animations with two functions: `clearTrack`, which stops the animation and any sequence on a single track, and `clearTracks`, which stops every track and returns the skeleton to its setup pose.
+
+```ts tab="Typescript" title="content/labels/start.label.ts" groupId="narrative_language"
+import { canvas, newLabel } from "@drincs/pixi-vn";
+import { Rigby } from "@drincs/pixi-vn-rigby2d";
+
+export const startLabel = newLabel("start", [
+    async () => {
+        await Rigby.load("/mecha/mecha.json", "/mecha/mecha.atlas");
+        const mecha = new Rigby({
+            skeleton: "/mecha/mecha.json",
+            atlas: "/mecha/mecha.atlas",
+            xAlign: 0.5,
+            yAlign: 1,
+            scale: 2,
+            animation: "walk",
+            loop: true,
+        });
+        canvas.add("mecha", mecha);
+    },
+    () => {
+        canvas.find<Rigby>("mecha")?.clearTracks();
+    },
+]);
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+=== start ===
+# show rigby mecha skeleton /mecha/mecha.json atlas /mecha/mecha.atlas xAlign 0.5 yAlign 1 scale 2 animation walk loop true
+# pause
+# clear tracks on rigby mecha
+# pause
+-> DONE
+```
+
+<PixiVnExample path="rigby2d/clear-tracks" />
+
+</Accordion>
+
+</Accordions>
+
+## Save and restore
+
+A `Rigby` component is saved with the game state: its canvas properties, skin, playback settings, the animation on each track with how far it has played and what is queued, and the active sequences. After loading a save, ordinary tracks continue from where they were, while active sequences restart from the beginning.
+
+To restore correctly, keep the side-effect import in `main.ts` (see [Installation](#installation)), keep the skeleton and atlas URLs available, and keep sequence entries and options serializable.
+
+`Rigby` also inherits everything the Rigby2D runtime offers, such as `timeScale`, `boneTransform`, `attachToBone`, and the `start`, `end`, `complete`, and `event` events. See the [Rigby2D runtime documentation](https://rigby2d.com/docs/runtimes.html#pixijs) for details.
