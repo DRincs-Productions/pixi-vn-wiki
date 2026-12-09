@@ -230,19 +230,17 @@ export async function defineAssets() {
 
 <Accordion title="Sequenz" id="sequence">
 
-If you want to run a sequence of tickers, you can use the [`tickers.addSequence`](/jsdoc/pixi-vn/index/interfaces/TickersInterface#addsequence) function.
+Use <DynamicLink href="/start/canvas-animation">`canvas.animate` or `animejs.sequence`</DynamicLink> to chain changes to canvas properties. This example moves a sprite into position and then rotates it.
 
 ```ts tab="content/labels/start.label.ts"
-import { newLabel, RotateTicker, showImage, tickers } from "@drincs/pixi-vn";
+import { canvas, newLabel, showImage } from "@drincs/pixi-vn";
 
 export const startLabel = newLabel("start", [
     async () => {
-        await showImage("egg_head", "egg_head", { anchor: 0.5 });
-        let tikerId = tickers.addSequence("egg_head", [
-            new MoveTicker({
-                destination: { x: 0.5, y: 0.5, type: "align" },
-            }),
-            new RotateTicker({ speed: 2, clockwise: false }, 2),
+        const egg = await showImage("egg_head", "egg_head", { anchor: 0.5 });
+        canvas.animate(egg, [
+            [{ xAlign: 0.5, yAlign: 0.5 }, { duration: 0.5 }],
+            [{ angle: -360 }, { duration: 2 }],
         ]);
     },
 ]);
@@ -259,7 +257,7 @@ export async function defineAssets() {
 }
 ```
 
-<Sandbox template="k3wj6d" entry="/src/labels/startLabel.ts,/src/utils/assets-utility.ts" />
+For custom ticker behavior, you can implement the handoff in your own ticker’s `complete()` method and call `super.complete()` for normal cleanup.
 
 </Accordion>
 
