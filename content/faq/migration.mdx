@@ -701,6 +701,58 @@ stepHistory.narrativeHistory; // [!code ++]
 
 ## nqtr
 
+### Migration to v1.2.0 (nqtr)
+
+NQTR v1.2.0 requires Pixi’VN v1.10.0 and, if you use ink, Pixi’VN Ink v1.5.0. Follow the <DynamicLink href="/faq/migration#migration-to-v1100--animejs-and-deprecated-api-removals">Pixi’VN v1.10.0</DynamicLink> and <DynamicLink href="/faq/migration#migration-to-v150-ink">Pixi’VN Ink v1.5.0</DynamicLink> migrations first. Save files made with previous versions still load.
+
+```sh
+npm install @drincs/nqtr@latest @drincs/pixi-vn@latest @drincs/pixi-vn-ink@latest animejs
+```
+
+Stage `flags` and `flagsRequired`, and the flag names used as `disabled` or `hidden` values of rooms, locations, activities and commitments, are read with [`storage.flags.get`](/jsdoc/pixi-vn/index/interfaces/StorageFlagsInterface#get). Set those flags with `storage.flags.set`, because Pixi’VN v1.10.0 removed `storage.setFlag`.
+
+```ts
+storage.setFlag("met_alice", true); // [!code --]
+storage.flags.set("met_alice", true); // [!code ++]
+```
+
+The previously deprecated APIs are removed:
+
+| Removed | Replacement |
+| --- | --- |
+| `nqtrHandler` from `@drincs/nqtr/ink` | [`createNqtrHandler`](/jsdoc/nqtr/ink/functions/createNqtrHandler) |
+| `onNextStage` quest option and property | `onContinue` |
+| `quest.goNext` | [`quest.continue`](/jsdoc/nqtr/index/classes/QuestBaseModel#continue) |
+| `quest.goNextIfCompleted` | [`quest.advanceIfCompleted`](/jsdoc/nqtr/index/classes/QuestBaseModel#advanceifcompleted) |
+| `quest.forceGoNext` | [`quest.advanceUnconditionally`](/jsdoc/nqtr/index/classes/QuestBaseModel#advanceunconditionally) |
+
+```ts
+import { nqtrHandler } from "@drincs/nqtr/ink"; // [!code --]
+import { createNqtrHandler } from "@drincs/nqtr/ink"; // [!code ++]
+
+nqtrHandler(); // [!code --]
+createNqtrHandler(); // [!code ++]
+```
+
+```ts
+export const aliceQuest = new QuestBaseModel("alice_quest", stages, {
+    name: "Help Alice",
+    onNextStage: (quest, { toast }) => toast("Quest updated"), // [!code --]
+    onContinue: (quest, { toast }) => toast("Quest updated"), // [!code ++]
+});
+
+await aliceQuest.goNext(props); // [!code --]
+await aliceQuest.continue(props); // [!code ++]
+
+await aliceQuest.goNextIfCompleted(props); // [!code --]
+await aliceQuest.advanceIfCompleted(props); // [!code ++]
+
+await aliceQuest.forceGoNext(props); // [!code --]
+await aliceQuest.advanceUnconditionally(props); // [!code ++]
+```
+
+Rename `onNextStage` to `onContinue`: NQTR no longer reads `onNextStage`, so its callback would never run.
+
 ### Migration from v0.7.x to v0.8.0 (nqtr)
 
 <Callout title="ink" type="error">

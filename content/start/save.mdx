@@ -121,6 +121,32 @@ Export handlers run whenever `Game.exportGameState()` is called. They receive th
 
 </Accordion>
 
+<Accordion title="Reset custom data on a new game" id="custom-data-reset">
+
+Restore handlers don't run when the game is reset. [`Game.clear`](/jsdoc/pixi-vn/index/namespaces/Game/functions/clear) resets Pixi’VN's built-in modules, for example when the player goes back to the main menu, and [`Game.start`](/jsdoc/pixi-vn/index/namespaces/Game/functions/start) calls it before a new game begins. Use [`Game.addOnClear`](/jsdoc/pixi-vn/index/namespaces/Game/functions/addOnClear) (available since Pixi’VN 1.10.2) to reset state owned by your game or another library at the same moment:
+
+```ts
+import { Game } from "@drincs/pixi-vn";
+
+Game.addOnClear(() => {
+    myLibrary.reset();
+});
+```
+
+Clear handlers are synchronous. They run in registration order after the built-in modules have been cleared, and an error thrown by a handler propagates to the `Game.clear()` or `Game.start()` caller. `Game.addOnClear` returns a disposer function, and [`Game.removeOnClear`](/jsdoc/pixi-vn/index/namespaces/Game/functions/removeOnClear) removes a handler directly.
+
+`Game.restoreGameState()` doesn't call `Game.clear()`. A save made before your data was added doesn't contain it, so reset the state in a restore handler too:
+
+```ts
+Game.addOnRestoreGameState(async (state) => {
+    await myLibrary.restore(state.myLibraryData ?? myLibrary.defaults);
+});
+```
+
+Data kept in Pixi’VN's <DynamicLink href="/start/storage">storage</DynamicLink> needs none of these hooks: it is already cleared, saved and restored with the game.
+
+</Accordion>
+
 </Accordions>
 
 ## Other features
