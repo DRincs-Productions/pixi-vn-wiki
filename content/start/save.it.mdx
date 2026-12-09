@@ -117,6 +117,41 @@ Extend the [`GameState`](/jsdoc/pixi-vn/index/interfaces/GameState) interface wi
 
 Handlers run in registration order. Export and restore handlers can be asynchronous; clear handlers are synchronous. Restore handlers run before Pixi’VN restores its built-in state by default; pass `{ timing: "after" }` when your code depends on the restored game or navigation. Every `addOn...` method returns a disposer function, and a matching `removeOn...` method removes a handler directly.
 
+The hooks above run only when the game is saved, loaded or cleared. If your data must also follow the narration when the player <DynamicLink href="/start/history">goes back</DynamicLink>, register it for the steps of the history too (since Pixi’VN 1.10.3):
+
+* [`Game.addOnExportGameStepState`](/jsdoc/pixi-vn/index/namespaces/Game/functions/addOnExportGameStepState): adds your data to the state of every step recorded in the history.
+* [`Game.addOnRestoreGameStepState`](/jsdoc/pixi-vn/index/namespaces/Game/functions/addOnRestoreGameStepState): restores it when going back brings back an earlier step.
+
+```ts
+import { createExportableElement, Game, type GameState, type GameStepStateData } from "@drincs/pixi-vn";
+
+declare module "@drincs/pixi-vn" {
+    interface GameState {
+        myLibraryData?: { score: number };
+    }
+    interface GameStepStateData {
+        myLibraryData?: { score: number };
+    }
+}
+
+function exportMyLibrary(state: GameState | GameStepStateData) {
+    state.myLibraryData = createExportableElement(myLibrary.getData());
+}
+function restoreMyLibrary(state: GameState | GameStepStateData) {
+    myLibrary.restore(createExportableElement(state.myLibraryData ?? myLibrary.defaults));
+}
+
+// Saves
+Game.addOnExportGameState(exportMyLibrary);
+Game.addOnRestoreGameState(restoreMyLibrary);
+// Going back
+Game.addOnExportGameStepState(exportMyLibrary);
+Game.addOnRestoreGameStepState(restoreMyLibrary);
+Game.addOnClear(() => myLibrary.reset());
+```
+
+Write and read a copy of your data, for example with `createExportableElement`: the history keeps the step states and compares them to record what changed, so they must not share objects with your live data. Step restore handlers also accept `{ timing: "after" }`, which runs them after the storage, canvas and sound are restored and the navigation is done. Each `addOn...StepState` method has a matching `removeOn...StepState` method too.
+
 Data kept in Pixi’VN's <DynamicLink href="/start/storage">storage</DynamicLink> doesn't need these hooks: it is already saved, restored and cleared with the game.
 
 </Accordion>
