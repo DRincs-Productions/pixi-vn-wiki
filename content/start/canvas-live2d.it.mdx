@@ -248,7 +248,7 @@ export const startLabel = newLabel("start", [
 
 <Accordion title="Animazioni Live2D + Anime.js" id="anime-js">
 
-Puoi combinare i movimenti Live2D con le animazioni Anime.js di Pixi’VN ([`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate)), come mostrato nell'esempio seguente.
+You can combine Live2D motions with Pixi’VN's Anime.js animations ([`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) and [`canvas.timeline`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#timeline)), as shown in the example below.
 
 Per giochi più avanzati, inoltre, puoi pilotare Live2D direttamente da un ticker innescato da eventi, come la pressione di un pulsante, piuttosto che affidarti esclusivamente a sequenze predefinite.
 
@@ -266,14 +266,11 @@ export const startLabel = newLabel("start", [
         });
         await live2d.ready;
         canvas.add("shizuku", live2d);
-        canvas.animate(
-            live2d,
-            [
-                [{ x: canvas.width * 0.7 }, { duration: 2, ease: "linear" }],
-                [{ x: canvas.width * 0.3 }, { duration: 2, ease: "linear" }],
-            ],
-            { loop: true },
-        );
+        canvas
+            .timeline({ loop: true })
+            .add(live2d, { x: canvas.width * 0.7, duration: 2, ease: "linear" })
+            .add(live2d, { x: canvas.width * 0.3, duration: 2, ease: "linear" })
+            .play();
     },
 ]);
 ```
