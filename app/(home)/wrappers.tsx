@@ -1,119 +1,72 @@
 "use client";
 
-import { cardVariants, headingVariants } from "@/components/ui/button";
-import {
-    MatkDownIcon,
-    MotionIcon,
-    PixiJSIcon,
-    ReactIcon,
-    TanstackIcon,
-    ViteIcon,
-} from "@/components/ui/icons";
-import { Markdown } from "@/components/ui/markdown";
-import { cn } from "@/lib/cn";
-import { useIsVisible } from "@/lib/useIsVisible";
-import { useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
-import dynamic from "next/dynamic";
-import { useRef } from "react";
+import DynamicLink from "@/components/dynamiclink";
+import { MatkDownIcon, PixiJSIcon, TanstackIcon } from "@/components/ui/icons";
+import { ArrowUpRight, Clapperboard } from "lucide-react";
+import { useState } from "react";
+import styles from "./home.module.css";
 
-const Dithering = dynamic(
-    () => import("@paper-design/shaders-react").then((mod) => mod.Dithering),
-    { ssr: false },
-);
-
-const iconLinkClassName = "transition-transform duration-200 hover:scale-125";
+const stack = [
+    {
+        name: "PixiJS",
+        Icon: PixiJSIcon,
+        heading: "A GPU-powered stage",
+        description:
+            "Draw sprites, text, filters, and effects on a fast 2D canvas using WebGL or WebGPU. Pixi’VN tracks your scene so it can be restored when a player loads a save.",
+        href: "/start/canvas",
+    },
+    {
+        name: "Anime.js",
+        Icon: Clapperboard,
+        heading: "Animate on a timeline",
+        description:
+            "Build tweens, sequences, and transitions with Anime.js, the animation engine that replaced Motion in Pixi’VN. Open the visual editor to inspect playback, scrub the timeline, and refine timings and easing.",
+        href: "/start/canvas-animation",
+    },
+    {
+        name: "Markdown",
+        Icon: MatkDownIcon,
+        heading: "Style the words on the page",
+        description:
+            "Use Markdown for dialogue and narration. When a scene needs custom markup or typography, render HTML and style it with CSS in your interface.",
+        href: "/start/interface",
+    },
+    {
+        name: "TanStack",
+        Icon: TanstackIcon,
+        heading: "Game controls built on web tools",
+        description:
+            "Pixi’VN’s React templates use TanStack libraries for common interface tasks, from navigating screens to handling keyboard shortcuts with TanStack Hotkeys.",
+        href: "/start/templates",
+    },
+];
 
 export function Wrappers() {
-    const t = useTranslations("Ecosystem");
+    const [active, setActive] = useState(0);
+    const item = stack[active];
 
     return (
-        <div className={cn(cardVariants(), "relative flex flex-col overflow-hidden z-2")}>
-            <h3
-                className={cn(
-                    headingVariants({
-                        variant: "h3",
-                        className: "mb-6",
-                    }),
-                )}
-            >
-                {t("wrappers_title")}
-            </h3>
-            <Markdown className="mb-20">{t("wrappers_subtitle")}</Markdown>
-            <div className="flex flex-row gap-2 mt-auto bg-brand text-brand-foreground rounded-xl p-2 w-fit">
-                <a
-                    href="https://motion.dev"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={iconLinkClassName}
-                >
-                    <MotionIcon className="size-6" />
-                </a>
-                <a
-                    href="https://pixijs.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={iconLinkClassName}
-                >
-                    <PixiJSIcon className="size-6" />
-                </a>
-                <a
-                    href="https://vite.dev"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={iconLinkClassName}
-                >
-                    <ViteIcon className="size-6" />
-                </a>
-                <a
-                    href="https://react.dev"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={iconLinkClassName}
-                >
-                    <ReactIcon className="size-6" />
-                </a>
-                <a
-                    href="https://tanstack.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={iconLinkClassName}
-                >
-                    <TanstackIcon className="size-6" />
-                </a>
-                <a
-                    href="https://daringfireball.net/projects/markdown/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={iconLinkClassName}
-                >
-                    <MatkDownIcon className="size-6" />
-                </a>
+        <section className={styles.stack} aria-labelledby="home-stack">
+            <h2 id="home-stack">Built on the tools you know.</h2>
+            <fieldset className={styles.stackChoices} aria-label="Explore the technology stack">
+                {stack.map(({ name, Icon }, index) => (
+                    <button
+                        key={name}
+                        type="button"
+                        aria-pressed={index === active}
+                        onClick={() => setActive(index)}
+                    >
+                        <Icon aria-hidden /> {name}
+                    </button>
+                ))}
+            </fieldset>
+            <div className={styles.stackDetail} aria-live="polite">
+                <h3>{item.heading}</h3>
+                <p>{item.description}</p>
+                <DynamicLink className={styles.textLink} href={item.href}>
+                    Explore {item.name} in Pixi’VN <ArrowUpRight aria-hidden />
+                </DynamicLink>
             </div>
-            <Background />
-        </div>
-    );
-}
-
-function Background() {
-    const ref = useRef<HTMLDivElement>(null);
-    const visible = useIsVisible(ref);
-    const { resolvedTheme } = useTheme();
-
-    return (
-        <div
-            ref={ref}
-            className="absolute inset-0 -z-1 mask-[linear-gradient(to_top,white_30%,transparent_calc(100%-120px))]"
-        >
-            <Dithering
-                colorBack="#00000000"
-                colorFront={resolvedTheme === "dark" ? "#175482" : "#A5CBE9"}
-                shape="warp"
-                type="4x4"
-                speed={visible ? 0.4 : 0}
-                className="size-full"
-                minPixelRatio={1}
-            />
-        </div>
+        </section>
     );
 }

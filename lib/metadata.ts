@@ -11,9 +11,9 @@ import type { Metadata } from "next/types";
 
 export const baseUrl = "https://pixi-vn.com";
 
-const homeTitle = `${appName} - Visual Novel Engine for React, JavaScript & TypeScript`;
+const homeTitle = `${appName} - Web Game Engine for Interactive Stories`;
 export const homeDescription =
-    "Create your own visual novel or story-driven game with Pixi’VN, a React/JavaScript/TypeScript visual novel engine with ink (Inkle) support, built on the PixiJS rendering library.";
+    "Build visual novels, interactive fiction, and point-and-click adventures with Pixi’VN, an open-source game engine built on PixiJS with support for ink, TypeScript, and JSON.";
 
 /** Title of a page without the Markdown syntax (e.g. "Image (`ImageSprite`)" -> "Image (ImageSprite)") */
 export function plainTitle(title: string) {

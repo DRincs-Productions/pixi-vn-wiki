@@ -1,4 +1,5 @@
 "use client";
+import { isLocalDev } from "@/lib/dev-mode";
 import { useLocale } from "next-intl";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -11,6 +12,8 @@ export function useBrowserLanguage() {
     const router = useRouter();
 
     useEffect(() => {
+        if (isLocalDev) return;
+
         const stored = localStorage.getItem("lang");
         if (stored && SUPPORTED_LANGS.includes(stored)) {
             if (stored !== locale) {
@@ -49,7 +52,7 @@ export function useBrowserLanguage() {
     }
 
     function changeLanguage(newLang: string) {
-        if (SUPPORTED_LANGS.includes(newLang)) {
+        if (!isLocalDev && SUPPORTED_LANGS.includes(newLang)) {
             localStorage.setItem("lang", newLang);
             navigateToLocale(newLang);
         }
