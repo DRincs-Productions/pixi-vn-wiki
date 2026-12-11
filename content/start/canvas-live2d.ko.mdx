@@ -248,7 +248,7 @@ export const startLabel = newLabel("start", [
 
 <Accordion title="Live2D + Anime.js 애니메이션" id="anime-js">
 
-아래 예시처럼 Live2D 모션과 Pixi’VN의 Anime.js 애니메이션([`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate))을 결합할 수 있습니다.
+You can combine Live2D motions with Pixi’VN's Anime.js animations ([`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) and [`canvas.timeline`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#timeline)), as shown in the example below.
 
 더 고급 게임에서는 미리 정의된 시퀀스에만 의존하지 않고 버튼 누르기 등의 이벤트로 실행되는 티커를 통해 Live2D를 직접 제어할 수도 있습니다.
 
@@ -266,14 +266,11 @@ export const startLabel = newLabel("start", [
         });
         await live2d.ready;
         canvas.add("shizuku", live2d);
-        canvas.animate(
-            live2d,
-            [
-                [{ x: canvas.width * 0.7 }, { duration: 2, ease: "linear" }],
-                [{ x: canvas.width * 0.3 }, { duration: 2, ease: "linear" }],
-            ],
-            { loop: true },
-        );
+        canvas
+            .timeline({ loop: true })
+            .add(live2d, { x: canvas.width * 0.7, duration: 2, ease: "linear" })
+            .add(live2d, { x: canvas.width * 0.3, duration: 2, ease: "linear" })
+            .play();
     },
 ]);
 ```
