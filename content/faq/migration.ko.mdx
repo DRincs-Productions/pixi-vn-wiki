@@ -5,6 +5,97 @@ description: "How to upgrade pixi-vn, nqtr and pixi-vn-ink to a newer version: e
 
 ## pixi-vn
 
+### Migration to v1.11.0 — Anime.js in seconds and one-object animations
+
+Pixi’VN 1.11.0 sets the global Anime.js engine to seconds as soon as `@drincs/pixi-vn/animejs` is loaded. `canvas.animate`, `filters.animate`, transitions and effects already took seconds. Saves made with v1.10.x still load.
+
+#### Raw Anime.js animations: milliseconds → seconds
+
+`animate`, `createTimeline` and `timeline` from `@drincs/pixi-vn/animejs`, and any other Anime.js code in the game, now take every time in seconds: `duration`, `delay`, `loopDelay`, tween timing, timeline positions (`1.5`, `"+=0.5"`, `"label+=0.1"`), spring `duration`, `currentTime` and `seek()`. The engine is shared by the whole page.
+
+```ts
+// Before (v1.10.x)
+animate(sprite, { x: 100, duration: 800, delay: 200 });
+createTimeline().add(a, { x: 10, duration: 200 }).call(done, 300).add(b, { x: 20 }, "+=100");
+
+// After (v1.11.0)
+animate(sprite, { x: 100, duration: 0.8, delay: 0.2 });
+createTimeline().add(a, { x: 10, duration: 0.2 }).call(done, 0.3).add(b, { x: 20 }, "+=0.1");
+```
+
+Multipliers (`"*=0.5"`), labels, `"\<"` and `"\<\<"` do not change. Do not set `engine.timeUnit` back to `"ms"`: every Pixi’VN animation would then run 1000 times faster.
+
+#### `canvas.animate`: properties and options in one object
+
+`canvas.animate` and `animejs.animate` take the properties to animate and the options in the same object, like Anime.js. The `(elements, keyframes, options, priority)` form still works, but it is deprecated and logs a warning once.
+
+```ts
+// Before
+canvas.animate("alien", { x: 300, alpha: [0, 1] }, { duration: 1, ease: "outQuad" }, UPDATE_PRIORITY.HIGH);
+
+// After
+canvas.animate("alien", { x: 300, alpha: [0, 1], duration: 1, ease: "outQuad" }, UPDATE_PRIORITY.HIGH);
+```
+
+Every key of `AnimationOptions` (`duration`, `delay`, `ease`, `loop`, `spring`, `id`, `completeOnContinue`, ...) is an option. Every other key is a property to animate. Saves do not change.
+
+#### `canvas.animate` returns the animation controls
+
+In the one-object form, `canvas.animate` returns an `AnimationControls` (`pause()`, `resume()`, `complete()`, `remove()`, `paused` and `id`) instead of the ticker id. Where you used the id, read `.id`. The deprecated forms still return the id.
+
+```ts
+// Before
+const id = canvas.animate("alien", { x: 300 });
+tickers.pause({ id: id! });
+
+// After
+const alien = canvas.animate("alien", { x: 300 });
+alien?.pause(); // or tickers.pause({ id: alien!.id })
+```
+
+This also applies to a call with only properties, such as `canvas.animate("alien", { x: 300 })`: it now uses the new form.
+
+#### Sequences: `canvas.timeline`
+
+The sequence form of `canvas.animate` is deprecated and logs a warning once. Use `canvas.timeline` instead. Each segment becomes an `add` call with its properties and timing in one object. Its `position` becomes the third argument. Saves do not change.
+
+```ts
+// Before
+canvas.animate("liam", [
+    [{ x: 600 }, { duration: 0.8 }],
+    [{ angle: 15 }, { duration: 0.8, position: "<<" }],
+], { loop: 1 });
+
+// After
+canvas
+    .timeline({ loop: 1 })
+    .add("liam", { x: 600, duration: 0.8 })
+    .add("liam", { angle: 15, duration: 0.8 }, "<<")
+    .play();
+```
+
+`play()` returns the same controls as `canvas.animate`. A timeline can animate a different element in each step and name points with `label(name, position)`.
+
+#### Transitions: alias and component in the first argument
+
+The entrance transitions take `(target, props, priority)`. These are `showWithDissolve`, `showWithFade` and every `xIn` transition: `moveIn`, `zoomIn`, `pushIn`, `wipeIn`, `irisIn`, `splitIn`, `blurIn`, `pixelateIn`, `flashIn`, `glitchIn`, `twistIn`, `warpIn`, `rippleIn`, `noiseDissolveIn`, `tvIn` and `pinchIn`. `target` is either the alias, which is then also the asset, or `{ alias, component }`. The props move to the second argument, where the AnimatorKit editor can save them.
+
+The `(alias, component, props, priority)` form still works, but it is deprecated and logs a warning once. Exit transitions (`xOut`, `removeWith*`) do not change, and neither do saves.
+
+```ts
+// Before
+await transitions.moveIn("liam", "liam-happy", { direction: "left", duration: 0.5 });
+await transitions.showWithDissolve("background", undefined, { duration: 1 });
+await transitions.zoomIn("cg", { value: ["cg-sky", "cg-liam"], options: { xAlign: 0.5 } });
+
+// After
+await transitions.moveIn({ alias: "liam", component: "liam-happy" }, { direction: "left", duration: 0.5 });
+await transitions.showWithDissolve("background", { duration: 1 });
+await transitions.zoomIn({ alias: "cg", component: { value: ["cg-sky", "cg-liam"], options: { xAlign: 0.5 } } });
+```
+
+A call with only the alias, such as `transitions.moveIn("liam")`, already uses the new form.
+
 ### Migration to v1.10.0 — Anime.js and deprecated API removals
 
 Pixi’VN 1.10.0 uses Anime.js 5 for `canvas.animate`, `filters.animate`, transitions and effects. Update the options below when crossing that version. Pixi’VN canvas times are still in **seconds**.
