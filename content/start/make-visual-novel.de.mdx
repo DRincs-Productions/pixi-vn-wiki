@@ -1069,12 +1069,14 @@ export const startLabel = newLabel("start", [
     async () => {
         await showImage("bg", "bg01-hallway");
         await transitions.moveIn(
-            "james",
             {
-                value: ["m01-body", "m01-eyes-smile", "m01-mouth-neutral01"],
-                options: { xAlign: 0.5, yAlign: 1 },
+                alias: "james",
+                component: {
+                    value: ["m01-body", "m01-eyes-smile", "m01-mouth-neutral01"],
+                    options: { xAlign: 0.5, yAlign: 1 },
+                },
             },
-            { direction: "right", ease: "circInOut", type: "spring" },
+            { direction: "right", spring: { bounce: 0.2 } },
         );
         narration.dialogue = {
             character: james,
@@ -1123,16 +1125,14 @@ Nur zu Erklärungszwecken, so würde das Äquivalent in *ink* aussehen:
 ```
 
 ```ts tab="Typescript"
-canvas.animate<ImageContainer>(
-    "steph",
-    {
-        scaleX: 1,
-    },
-    { autoplay: false, completeOnContinue: true },
-);
+canvas.animate<ImageContainer>("steph", {
+    scaleX: 1,
+    autoplay: false,
+    completeOnContinue: true,
+});
 ```
 
-Anschließend bewege ich `steph` mit der Funktion `transitions.moveIn` zurück in die Szene und übergebe die `tickerId` der Animation, damit diese nach Abschluss des Übergangs fortgesetzt werden kann.
+Then, I use the `transitions.moveIn` function to move `steph` into the scene, passing the `id` of the animation as `tickerIdToResume` so it can be resumed after the transition is complete.
 
 Ich verwende die Option `completeOnContinue: true`, um sicherzustellen, dass die Animation abgeschlossen wird, bevor der nächste `step` ausgeführt wird. Da `transitions.moveIn` ein Übergang ist, ist `completeOnContinue` standardmäßig auf true gesetzt.
 
@@ -1149,29 +1149,29 @@ import { canvas, ImageContainer, newLabel, transitions } from "@drincs/pixi-vn";
 
 export const animation01 = newLabel("animation_01", [
     async () => {
-        let tickerId = canvas.animate<ImageContainer>(
-            "steph",
-            {
-                scaleX: 1,
-            },
-            { autoplay: false, completeOnContinue: true },
-        );
+        const mirror = canvas.animate<ImageContainer>("steph", {
+            scaleX: 1,
+            autoplay: false,
+            completeOnContinue: true,
+        });
 
         await transitions.moveIn(
-            "steph",
             {
-                value: ["fm02-body", "fm02-eyes-joy", "fm02-mouth-smile01"],
-                options: {
-                    xAlign: 0.8,
-                    yAlign: 1,
-                    scale: { y: 1, x: -1 },
-                    anchor: 0.5,
+                alias: "steph",
+                component: {
+                    value: ["fm02-body", "fm02-eyes-joy", "fm02-mouth-smile01"],
+                    options: {
+                        xAlign: 0.8,
+                        yAlign: 1,
+                        scale: { y: 1, x: -1 },
+                        anchor: 0.5,
+                    },
                 },
             },
             {
                 direction: "right",
-                ease: "easeInOut",
-                tickerIdToResume: tickerId,
+                ease: "inOut",
+                tickerIdToResume: mirror?.id,
             },
         );
     },
@@ -1270,7 +1270,7 @@ Weitere Informationen zur Verwendung findest du <DynamicLink href="/start/sound"
 === start ===
 # show image bg bg01-hallway
 # play sound sfx_whoosh delay 0.1
-# show imagecontainer james [m01-body m01-eyes-smile m01-mouth-neutral01] xAlign 0.5 yAlign 1 with movein direction right ease circInOut type spring
+# show imagecontainer james [m01-body m01-eyes-smile m01-mouth-neutral01] xAlign 0.5 yAlign 1 with movein direction right spring {"bounce":0.2}
 james: You're my roommate's replacement, huh?
 # play sound sfx_whoosh channel bgm loop true
 # show imagecontainer james [m01-body m01-eyes-grin m01-mouth-smile01]
@@ -1283,9 +1283,9 @@ mc: ...
 # pause all sounds
 # show imagecontainer steph [fm02-body fm02-eyes-smile fm02-mouth-smile00]
 # play sound sfx_whoosh delay 0.1
-# remove image james with moveout direction right ease circInOut type spring duration 0.5 delay 0.05
-# remove image sly with moveout direction right ease anticipate duration 0.5
-# remove image steph with moveout direction left ease easeInOut duration 0.5 delay 0.1
+# remove image james with moveout direction right spring {"bounce":0.2} duration 0.5 delay 0.05
+# remove image sly with moveout direction right ease inOutBack duration 0.5
+# remove image steph with moveout direction left ease inOut duration 0.5 delay 0.1
 
 You want continue to the next part?<># continue
 * Yes, I want to continue
@@ -1315,9 +1315,12 @@ export const startLabel = newLabel("start", [
     async () => {
         await showImage("bg", "bg01-hallway");
         await sound.play("sfx_whoosh", { delay: 0.1 });
-        await transitions.moveIn("james", {
-            value: ["m01-body", "m01-eyes-smile", "m01-mouth-neutral01"],
-            options: { xAlign: 0.5, yAlign: 1 },
+        await transitions.moveIn({
+            alias: "james",
+            component: {
+                value: ["m01-body", "m01-eyes-smile", "m01-mouth-neutral01"],
+                options: { xAlign: 0.5, yAlign: 1 },
+            },
         });
         narration.dialogue = {
             character: james,
@@ -1358,19 +1361,18 @@ export const startLabel = newLabel("start", [
         await sound.play("sfx_whoosh", { delay: 0.1 });
         transitions.moveOut("james", {
             direction: "right",
-            ease: "circInOut",
-            type: "spring",
+            spring: { bounce: 0.2 },
             duration: 0.5,
             delay: 0.05,
         });
         transitions.moveOut("sly", {
             direction: "right",
-            ease: "anticipate",
+            ease: "inOutBack",
             duration: 0.5,
         });
         transitions.moveOut("steph", {
             direction: "left",
-            ease: "easeInOut",
+            ease: "inOut",
             duration: 0.5,
             delay: 0.1,
         });
@@ -1393,12 +1395,12 @@ const secondPart = newLabel("second_part", [
         const text = new Text({
             text: t(`(A few minutes later...)`),
         });
-        await transitions.showWithFade("bg", text);
+        await transitions.showWithFade({ alias: "bg", component: text });
         text.align = 0.5;
     },
     async () => {
         sound.resumeAll();
-        await transitions.showWithFade("bg", "bg02-dorm");
+        await transitions.showWithFade({ alias: "bg", component: "bg02-dorm" });
         await sound.play("sfx_whoosh", { delay: 0.4 });
         // ...
         narration.dialogue = `She enters my room before I'VE even had a chance to.`;
