@@ -1069,10 +1069,12 @@ export const startLabel = newLabel("start", [
     async () => {
         await showImage("bg", "bg01-hallway");
         await transitions.moveIn(
-            "james",
             {
-                value: ["m01-body", "m01-eyes-smile", "m01-mouth-neutral01"],
-                options: { xAlign: 0.5, yAlign: 1 },
+                alias: "james",
+                component: {
+                    value: ["m01-body", "m01-eyes-smile", "m01-mouth-neutral01"],
+                    options: { xAlign: 0.5, yAlign: 1 },
+                },
             },
             { direction: "right", spring: { bounce: 0.2 } },
         );
@@ -1123,16 +1125,14 @@ Just for explanation purposes, this is what the equivalent would look like in _i
 ```
 
 ```ts tab="Typescript"
-canvas.animate<ImageContainer>(
-    "steph",
-    {
-        scaleX: 1,
-    },
-    { autoplay: false, completeOnContinue: true },
-);
+canvas.animate<ImageContainer>("steph", {
+    scaleX: 1,
+    autoplay: false,
+    completeOnContinue: true,
+});
 ```
 
-Then, I use the `transitions.moveIn` function to move `steph` into the scene, passing the `tickerId` of the animation so it can be resumed after the transition is complete.
+Then, I use the `transitions.moveIn` function to move `steph` into the scene, passing the `id` of the animation as `tickerIdToResume` so it can be resumed after the transition is complete.
 
 I use the `completeOnContinue: true` option to ensure the animation completes before the next `step` is executed. For `transitions.moveIn`, being a transition, `completeOnContinue` is true by default.
 
@@ -1149,29 +1149,29 @@ import { canvas, ImageContainer, newLabel, transitions } from "@drincs/pixi-vn";
 
 export const animation01 = newLabel("animation_01", [
     async () => {
-        let tickerId = canvas.animate<ImageContainer>(
-            "steph",
-            {
-                scaleX: 1,
-            },
-            { autoplay: false, completeOnContinue: true },
-        );
+        const mirror = canvas.animate<ImageContainer>("steph", {
+            scaleX: 1,
+            autoplay: false,
+            completeOnContinue: true,
+        });
 
         await transitions.moveIn(
-            "steph",
             {
-                value: ["fm02-body", "fm02-eyes-joy", "fm02-mouth-smile01"],
-                options: {
-                    xAlign: 0.8,
-                    yAlign: 1,
-                    scale: { y: 1, x: -1 },
-                    anchor: 0.5,
+                alias: "steph",
+                component: {
+                    value: ["fm02-body", "fm02-eyes-joy", "fm02-mouth-smile01"],
+                    options: {
+                        xAlign: 0.8,
+                        yAlign: 1,
+                        scale: { y: 1, x: -1 },
+                        anchor: 0.5,
+                    },
                 },
             },
             {
                 direction: "right",
                 ease: "inOut",
-                tickerIdToResume: tickerId,
+                tickerIdToResume: mirror?.id,
             },
         );
     },
@@ -1315,9 +1315,12 @@ export const startLabel = newLabel("start", [
     async () => {
         await showImage("bg", "bg01-hallway");
         await sound.play("sfx_whoosh", { delay: 0.1 });
-        await transitions.moveIn("james", {
-            value: ["m01-body", "m01-eyes-smile", "m01-mouth-neutral01"],
-            options: { xAlign: 0.5, yAlign: 1 },
+        await transitions.moveIn({
+            alias: "james",
+            component: {
+                value: ["m01-body", "m01-eyes-smile", "m01-mouth-neutral01"],
+                options: { xAlign: 0.5, yAlign: 1 },
+            },
         });
         narration.dialogue = {
             character: james,
@@ -1392,12 +1395,12 @@ const secondPart = newLabel("second_part", [
         const text = new Text({
             text: t(`(A few minutes later...)`),
         });
-        await transitions.showWithFade("bg", text);
+        await transitions.showWithFade({ alias: "bg", component: text });
         text.align = 0.5;
     },
     async () => {
         sound.resumeAll();
-        await transitions.showWithFade("bg", "bg02-dorm");
+        await transitions.showWithFade({ alias: "bg", component: "bg02-dorm" });
         await sound.play("sfx_whoosh", { delay: 0.4 });
         // ...
         narration.dialogue = `She enters my room before I'VE even had a chance to.`;

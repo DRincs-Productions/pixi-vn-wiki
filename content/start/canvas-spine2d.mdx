@@ -238,7 +238,7 @@ export const startLabel = newLabel("start", [
 
 <Accordion title="Spine + Anime.js animations" id="anime-js">
 
-You can combine Spine animations with Pixi’VN's Anime.js animations ([`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate)), as shown in the example below.
+You can combine Spine animations with Pixi’VN's Anime.js animations ([`canvas.animate`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#animate) and [`canvas.timeline`](/jsdoc/pixi-vn/index/interfaces/CanvasManagerInterface#timeline)), as shown in the example below.
 
 For more advanced games, you can also drive Spine animations directly from a ticker triggered by events, such as a button press, instead of relying only on predefined sequences.
 
@@ -257,16 +257,13 @@ export const startLabel = newLabel("start", [
             animation: "walk",
         });
         canvas.add("boy", spine);
-        canvas.animate(
-            spine,
-            [
-                [{ xAlign: 1 }, { duration: 1, ease: "linear" }],
-                [{ scaleX: -1 }, { duration: 0.2 }],
-                [{ xAlign: 0 }, { duration: 1, ease: "linear" }],
-                [{ scaleX: 1 }, { duration: 0.2 }],
-            ],
-            { loop: true },
-        );
+        canvas
+            .timeline({ loop: true })
+            .add(spine, { xAlign: 1, duration: 1, ease: "linear" })
+            .add(spine, { scaleX: -1, duration: 0.2 })
+            .add(spine, { xAlign: 0, duration: 1, ease: "linear" })
+            .add(spine, { scaleX: 1, duration: 0.2 })
+            .play();
     },
 ]);
 ```
