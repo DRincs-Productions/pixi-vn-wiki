@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Copy, Download, Terminal as TerminalIcon } from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, Download, Gamepad2, Terminal as TerminalIcon } from "lucide-react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./home.module.css";
 
@@ -33,16 +33,35 @@ const tools = [
 ] as const;
 
 export function Terminal() {
-    const [active, setActive] = useState(1);
-    const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
+    const [active, setActive] = useState(0);
+    const [copy, setCopy] = useState<{ command: string; done: boolean }>();
+    const [run, setRun] = useState(0);
+    const terminalRef = useRef<HTMLDivElement>(null);
     const { label, href, command } = tools[active];
+    const feedback = copy?.command === command ? copy : undefined;
+
+    useEffect(() => {
+        const terminal = terminalRef.current;
+        if (!terminal) return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry.isIntersecting) return;
+                setRun((current) => current || 1);
+                observer.disconnect();
+            },
+            { threshold: 0.25 },
+        );
+        observer.observe(terminal);
+        return () => observer.disconnect();
+    }, []);
 
     async function copyCommand() {
         try {
             await navigator.clipboard.writeText(command);
-            setCopy("copied");
+            setCopy({ command, done: true });
         } catch {
-            setCopy("failed");
+            setCopy({ command, done: false });
         }
     }
 
@@ -59,7 +78,7 @@ export function Terminal() {
                         aria-pressed={index === active}
                         onClick={() => {
                             setActive(index);
-                            setCopy("idle");
+                            setCopy(undefined);
                         }}
                     >
                         <Image src={tool.icon} alt="" width={18} height={18} unoptimized />{" "}
@@ -70,31 +89,60 @@ export function Terminal() {
             <a className={styles.textLink} href={href}>
                 <Download aria-hidden /> Install {label}
             </a>
-            <div className={styles.terminal}>
+            <div className={styles.terminalControls}>
+                <button
+                    className={styles.terminalReplay}
+                    type="button"
+                    onClick={() => setRun((current) => current + 1)}
+                    aria-label="Try it out: replay the terminal demo"
+                >
+                    Try it out
+                </button>
+                <div className={styles.terminalCopy}>
+                    <code>{command}</code>
+                    <button type="button" onClick={copyCommand} aria-label="Copy starter command">
+                        {feedback?.done ? <Check aria-hidden /> : <Copy aria-hidden />}
+                    </button>
+                </div>
+            </div>
+            <small className={styles.terminalStatus} role="status">
+                {feedback &&
+                    (feedback.done ? "Command copied" : "Select the command to copy it manually")}
+            </small>
+            <div className={styles.terminal} ref={terminalRef}>
                 <div className={styles.stageBar}>
                     <span>
                         <TerminalIcon aria-hidden /> Terminal
                     </span>
-                    <button type="button" onClick={copyCommand} aria-label="Copy starter command">
-                        {copy === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
-                    </button>
+                    <span className={styles.terminalLight} aria-hidden />
                 </div>
-                <div className={styles.terminalBody}>
-                    <code key={command}>
-                        <b aria-hidden>$</b> {command}
+                <div
+                    key={`${command}-${run}`}
+                    className={styles.terminalBody}
+                    data-playing={run > 0}
+                    style={{ "--command-steps": command.length } as CSSProperties}
+                    aria-hidden
+                >
+                    <code className={styles.terminalInput}>
+                        <b>$</b> <span>{command}</span>
                     </code>
-                    <span aria-hidden>
-                        ◇ Project name
-                        <br />│ My Game
-                        <br />◆ Choose a game template
-                    </span>
-                    <small role="status">
-                        {copy === "copied"
-                            ? "Command copied"
-                            : copy === "failed"
-                              ? "Select the command to copy it manually"
-                              : ""}
-                    </small>
+                    <div className={styles.terminalPrompts}>
+                        <div>
+                            <b>◇</b> Project name
+                            <br />│ My Game
+                        </div>
+                        <div>
+                            <b>◆</b> Choose a game template
+                            <br />│ ● Visual Novel
+                            <br />│ ○ Point &amp; Click
+                        </div>
+                    </div>
+                    <div className={styles.terminalLaunch}>
+                        <strong>
+                            <Gamepad2 /> Pixi’VN Preview
+                        </strong>
+                        <span>New game launched!</span>
+                    </div>
                 </div>
             </div>
         </>

@@ -48,12 +48,22 @@ export default function Home() {
             <Hero />
             <div className={styles.content}>
                 <section className={styles.manifesto} aria-labelledby="home-manifesto">
-                    <h2 id="home-manifesto">Make a game with the freedom of the web.</h2>
-                    <p>
-                        Start in a text editor, play in your browser, and share a link. Build your
-                        story with the same tools that power web apps, from your favorite UI
-                        framework to coding agents that can playtest your game.
-                    </p>
+                    <h2 id="home-manifesto">
+                        A <span>story-first</span> engine, built from the ground up.
+                    </h2>
+                    <div className={styles.manifestoCopy}>
+                        <p>
+                            Building a story-driven game shouldn’t mean carrying the weight of an
+                            engine built for shooters. Pixi’VN starts with what these games need:
+                            branching stories, expressive characters, and interfaces that respond to
+                            the narrative.
+                        </p>
+                        <p>
+                            Its modular design brings together proven game and web technologies, so
+                            you can customize each part and spend your time building what makes your
+                            game unique.
+                        </p>
+                    </div>
                 </section>
 
                 <section aria-labelledby="home-workflow">

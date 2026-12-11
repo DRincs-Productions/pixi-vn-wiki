@@ -3,7 +3,7 @@
 import Mascot from "@/app/mascot_fullbody.png";
 import { DiscordIcon } from "@/components/ui/icons";
 import { discordUrl } from "@/lib/shared";
-import { ArrowDownRight, ArrowUpRight, BookOpen, Gamepad2, MousePointer2 } from "lucide-react";
+import { BookOpen, BookOpenText, Gamepad2, MousePointer2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import DynamicLink from "@/components/dynamiclink";
@@ -32,12 +32,12 @@ export function Hero() {
                         meant to be <em>played.</em>
                     </h1>
                     <p>
-                        Pixi’VN is the open-source web game engine for visual novels, interactive
-                        fiction, point-and-click adventures, and whatever story you build next.
+                        Pixi’VN is an open-source game engine for visual novels, interactive
+                        fiction, point-and-click adventures, and gal games.
                     </p>
                     <div className={styles.actions}>
                         <DynamicLink className={styles.primary} href="/start">
-                            {t("getting_started")} <ArrowDownRight aria-hidden />
+                            <BookOpenText aria-hidden /> Read the docs
                         </DynamicLink>
                         <a
                             className={styles.discord}
@@ -53,22 +53,9 @@ export function Hero() {
                     <Image
                         src={Mascot}
                         alt=""
-                        sizes="(max-width: 700px) 90px, 210px"
+                        sizes="(max-width: 800px) 80px, (max-width: 1524px) 10.5vw, 160px"
                         className={styles.mascot}
                     />
-                    <div className={styles.stageBar}>
-                        <span>
-                            <Gamepad2 aria-hidden /> Playable demos
-                        </span>
-                        <a
-                            href={url}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`Open ${t(demo.label)} in a new tab`}
-                        >
-                            <ArrowUpRight aria-hidden />
-                        </a>
-                    </div>
                     <iframe key={url} src={url} title={t(demo.label)} allowFullScreen />
                     <fieldset className={styles.demoChoices} aria-label="Choose a demo">
                         {demos.map(({ label, Icon }, index) => (
