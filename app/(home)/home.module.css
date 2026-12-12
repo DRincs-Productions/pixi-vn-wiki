@@ -262,9 +262,12 @@
 }
 
 .content {
+  display: grid;
+  row-gap: clamp(4.25rem, 8vw, 7.5rem);
   max-width: 83rem;
   margin-inline: auto;
   padding-inline: clamp(1.1rem, 4vw, 4rem);
+  padding-bottom: clamp(3rem, 6vw, 5rem);
 }
 
 .manifesto {
@@ -303,14 +306,15 @@
 }
 
 .sectionTitle {
-  margin-block: clamp(4.25rem, 8vw, 7rem) 2rem;
+  margin-bottom: 2rem;
+}
+
+.workflowFrame {
+  isolation: isolate;
+  position: relative;
 }
 
 .workflow {
-  isolation: isolate;
-  position: relative;
-  container-type: inline-size;
-  view-timeline-name: --workflow;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   list-style: none;
@@ -318,49 +322,14 @@
   padding: 1.25rem 0 0;
 }
 
-.workflow::before {
-  content: "";
+.workflowThread {
   position: absolute;
-  z-index: 1;
-  top: 1.25rem;
-  left: 2.65rem;
-  right: 0;
-  border-top: 1px dashed var(--pink);
-  opacity: 0.65;
-  pointer-events: none;
-}
-
-.workflow::after {
-  content: "";
-  position: absolute;
-  top: 1.05rem;
-  left: 2.65rem;
-  width: 0.45rem;
-  height: 0.45rem;
-  background: var(--pink);
-  border-radius: 50%;
-  opacity: 0;
   z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
-}
-
-@supports (animation-timeline: view()) {
-  .workflow::after {
-    animation: thread linear both;
-    animation-timeline: --workflow;
-    animation-range: entry 5% entry 55%;
-  }
-}
-
-@keyframes thread {
-  12%,
-  68% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(calc(50cqw + 1rem));
-  }
 }
 
 .step {
@@ -372,45 +341,33 @@
   background: var(--panel);
 }
 
-@media (min-width: 701px) {
-  .step:nth-child(2)::after,
-  .shipping::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    pointer-events: none;
-    opacity: 0.65;
-  }
-
-  .step:nth-child(2)::after {
-    top: 0;
-    right: -1px;
-    bottom: -2rem;
-    border-right: 1px dashed var(--pink);
-  }
-
-  .shipping::after {
-    top: -1px;
-    inset-inline: 2.65rem 0;
-    border-top: 1px dashed var(--pink);
-  }
-}
-
 .stepNumber {
   position: absolute;
   z-index: 3;
-  top: -1rem;
-  left: 1.65rem;
+  top: -1px;
+  right: 4rem;
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  transform: translateY(-50%);
   border-radius: 50%;
-  border: 1px solid var(--blue);
-  background: var(--panel);
-  color: var(--blue);
-  font-size: 0.875rem;
-  font-weight: 750;
+  background: var(--color-fd-primary);
+  color: var(--color-fd-primary-foreground);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-fd-primary) 20%, transparent);
+  font-weight: 500;
+}
+
+@media (max-width: 767px) {
+  .workflow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stepNumber {
+    right: auto;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
 }
 
 .step h3,
@@ -423,8 +380,8 @@
 }
 
 .centeredStep {
-  --pill-accent: light-dark(#6f329d, #dcb4ff);
-  --pill-text: var(--pill-accent);
+  --pill-accent-dark: #dcb4ff;
+  --pill-accent: light-dark(#6f329d, var(--pill-accent-dark));
   --pill-border: color-mix(in srgb, var(--pill-accent) 42%, var(--line));
 }
 
@@ -432,22 +389,81 @@
   text-align: center;
 }
 
-.centeredStep .pills {
+.choiceTabs {
+  --tab-accent: light-dark(#86167d, #f684ea);
+  display: flex;
   justify-content: center;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.choiceTabs button {
+  position: relative;
+  min-height: 2.5rem;
+  padding-inline: clamp(0.5rem, 1vw, 0.85rem);
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  font-size: 1rem;
+  transition:
+    color 180ms var(--ease),
+    border-color 180ms var(--ease);
+}
+
+.writingTabs {
+  --tab-gap: clamp(0.65rem, 2vw, 1.75rem);
+  gap: var(--tab-gap);
+  margin-bottom: 1.25rem;
+}
+
+.toolTabs {
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 1.1rem;
+}
+
+.toolTabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.toolTabs img {
+  object-fit: contain;
+}
+
+.writingTabs button:not(:last-child)::after {
+  position: absolute;
+  inset-inline-start: calc(100% + var(--tab-gap) / 2);
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--muted);
+  content: "";
+  pointer-events: none;
+}
+
+.choiceTabs button:hover,
+.choiceTabs button[aria-pressed="true"] {
+  color: var(--tab-accent);
+}
+
+.choiceTabs button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--tab-accent) 70%, transparent);
 }
 
 .step p + :where(p),
 .feature p + :where(p) {
   margin-top: 0.7rem;
 }
-.step .pills,
 .feature .pills,
 .rigLinks,
 .targets {
   margin-top: 1.1rem;
 }
 
-.pills :is(button, a),
+.pills a,
 .rigLinks a {
   display: inline-flex;
   align-items: center;
@@ -455,7 +471,6 @@
   min-height: 2.45rem;
   gap: 0.4rem;
   padding: 0.35rem 0.67rem;
-  color: var(--pill-text, inherit);
   border: 1px solid var(--pill-border, var(--line));
   border-radius: 2rem;
   font-size: 0.88rem;
@@ -465,13 +480,7 @@
     background-color 180ms var(--ease);
 }
 
-.pills :where(button) img {
-  padding: 2px;
-  background: #f7f6fc;
-  border-radius: 0.25rem;
-}
-.pills :is(button, a):hover,
-.pills button[aria-pressed="true"] {
+.pills a:hover {
   border-color: var(--pill-accent, var(--blue));
   background: color-mix(in srgb, var(--pill-accent, var(--blue)) 14%, transparent);
 }
@@ -495,7 +504,6 @@
 .centeredStep .textLink {
   display: flex;
   margin-inline: auto;
-  color: var(--pill-accent);
 }
 
 .terminalControls {
@@ -517,7 +525,7 @@
 
 .terminalReplay {
   padding-inline: 0.65rem;
-  color: var(--pill-accent);
+  color: light-dark(#000, #fff);
   font-size: 0.82rem;
   font-weight: 750;
   text-transform: uppercase;
@@ -545,7 +553,12 @@
 .terminalCopy code {
   padding: 0.45rem 0.65rem;
   overflow-wrap: anywhere;
+  color: var(--pill-accent-dark);
   font-size: 0.76rem;
+}
+
+.terminalCopy :where(code) span {
+  color: #a0d8ff;
 }
 
 .terminalCopy button {
@@ -709,12 +722,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem clamp(2rem, 6vw, 5rem);
   align-items: center;
-  border-top: 1px solid var(--line);
-  padding-block: clamp(2.5rem, 6vw, 5.5rem);
-}
-
-.content > section:has(.workflow) + .feature {
-  margin-top: clamp(3rem, 8vw, 6rem);
 }
 
 .feature h2 {
@@ -769,34 +776,229 @@
 }
 
 .rigLinks a {
-  color: #202b42;
-  background: #f9f8ff;
-  border-color: #c1bbd1;
-  border-radius: 0.55rem;
-  min-height: 3rem;
-  padding-inline: 0.8rem;
+  color: var(--ink);
+  background: light-dark(#f7f6fc, #1d1b25);
+  border-color: light-dark(#d6cfdf, #433a51);
+  border-radius: 0.7rem;
+  min-width: 8.25rem;
+  min-height: 3.4rem;
+  padding-inline: 1.05rem;
+  font-size: 0.95rem;
+  transition:
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    transform 160ms var(--ease);
 }
 
 .rigLinks a:hover {
   border-color: var(--blue);
+  background: light-dark(#edf3fc, #272435);
+}
+.rigLinks a:active {
+  transform: scale(0.97);
 }
 .rigLinks img {
-  object-fit: contain;
-  max-height: 1.5rem;
+  height: auto;
 }
 
-.rigFrame {
+.rigLinkLabel {
+  font-size: 1.1rem;
+}
+
+.feature.rigFeature {
+  gap: clamp(1.75rem, 5vw, 4.5rem);
+}
+
+.home .rigFeature h2 {
+  max-width: 17ch;
+  font-size: clamp(2rem, 3.8vw, 3.45rem);
+}
+
+.nilaDemo {
+  min-width: 0;
+  width: min(100%, 29rem);
+  justify-self: center;
+  margin: 0;
+}
+
+.nilaStage {
+  position: relative;
+  height: clamp(21.75rem, calc(27vw + 6.75rem), 27.25rem);
+  background: radial-gradient(
+    ellipse at 50% 65%,
+    color-mix(in srgb, var(--blue) 9%, transparent),
+    transparent 68%
+  );
+}
+
+.nilaStage canvas {
   display: block;
   width: 100%;
-  height: clamp(16rem, 32vw, 24rem);
-  border: 0;
+  height: 100%;
+}
+
+.nilaStage img {
+  object-fit: contain;
+}
+
+.nilaSpeech {
+  position: absolute;
+  inset-block-start: 5%;
+  inset-inline: 63% 0.15rem;
+  pointer-events: none;
+}
+
+.nilaSpeech > span {
+  position: relative;
+  display: block;
+  padding: 0.5rem clamp(0.42rem, 1.2vw, 0.75rem);
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: clamp(0.75rem, 1.3vw, 0.875rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.nilaSpeech > span::before {
+  content: "";
+  position: absolute;
+  top: 1.05rem;
+  inset-inline-start: -0.3rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  rotate: 45deg;
+  border: solid var(--line);
+  border-width: 0 0 1px 1px;
+  background: var(--panel);
+}
+
+.nilaCaption {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+}
+
+.nilaControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+  width: 100%;
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--panel);
+}
+
+.nilaControls button,
+.nilaSound {
+  min-height: 2rem;
+  padding-inline: 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.nilaSound {
+  position: absolute;
+  inset-block-start: 5%;
+  inset-inline-start: 0.15rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+.nilaSound svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.nilaControls button[aria-pressed="true"],
+.nilaSound[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--pink) 46%, transparent);
+  background: color-mix(in srgb, var(--pink) 13%, var(--panel));
+  color: var(--ink);
+}
+
+.nilaDemo button:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .nilaDemo button:enabled:hover {
+    color: var(--ink);
+    border-color: var(--blue);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nilaDemo button {
+    transition:
+      color 160ms var(--ease),
+      border-color 160ms var(--ease),
+      transform 160ms var(--ease);
+  }
+
+  .nilaDemo button:enabled:active {
+    transform: scale(0.97);
+  }
+}
+
+@media (pointer: coarse) {
+  .nilaDemo button {
+    min-height: 2.75rem;
+  }
+}
+
+.nilaStatus {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0.4rem;
+  inset-block-end: 1rem;
+  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.nilaLive {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--muted);
+}
+
+.nilaLive [data-live] {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.nilaLive [data-live="true"] {
+  background: light-dark(#15794c, #6cdda0);
+}
+
+.nilaCost {
+  white-space: nowrap;
+  font: 0.75rem var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--blue);
 }
 
 .stack {
   padding: clamp(2rem, 5vw, 4rem);
   border-radius: 0.95rem;
   background: light-dark(#eeedf9, #22213a);
-  margin-bottom: 2rem;
 }
 
 .stackChoices {
@@ -838,11 +1040,6 @@
   max-width: 62ch;
 }
 
-.community {
-  border-top: 1px solid var(--line);
-  padding-block: clamp(2.5rem, 6vw, 5rem);
-}
-
 .communityIntro {
   display: flex;
   justify-content: space-between;
@@ -865,11 +1062,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem;
   margin-top: 2rem;
-}
-
-.communityGroups > div {
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
 }
 
 .communityGroups h3 {
@@ -917,27 +1109,6 @@
   .communityGroups {
     grid-template-columns: minmax(0, 1fr);
   }
-  .workflow {
-    margin-left: 0.75rem;
-  }
-  .workflow::before {
-    display: none;
-  }
-  .workflow::after {
-    display: none;
-  }
-  .stepNumber {
-    left: -1.65rem;
-    top: -0.6rem;
-  }
-  .step:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    left: -0.65rem;
-    top: 1.35rem;
-    bottom: -1.45rem;
-    border-left: 1px dashed var(--pink);
-  }
   .reverse .featureCopy {
     grid-column: auto;
     grid-row: auto;
@@ -954,8 +1125,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .discord:hover::after,
-  .workflow::after {
+  .discord:hover::after {
     animation: none;
   }
 

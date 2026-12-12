@@ -14,21 +14,22 @@ const tools = [
     },
     {
         label: "Node.js",
-        icon: "/nodejs.svg",
+        icon: "/home/nodejs.svg",
         href: "https://nodejs.org/en/download",
         command: "npm create pixi-vn@latest",
     },
     {
         label: "Deno",
         icon: "/home/deno.svg",
+        darkIcon: "/home/deno-dark.svg",
         href: "https://docs.deno.com/runtime/getting_started/installation/",
         command: "deno create npm:pixi-vn@latest",
     },
     {
-        label: "Yarn",
-        icon: "/home/yarn.svg",
-        href: "https://yarnpkg.com/getting-started/install",
-        command: "yarn dlx create-pixi-vn@latest",
+        label: "pnpm",
+        icon: "/home/pnpm.svg",
+        href: "https://pnpm.io/installation",
+        command: "pnpm create pixi-vn@latest",
     },
 ] as const;
 
@@ -39,6 +40,7 @@ export function Terminal() {
     const terminalRef = useRef<HTMLDivElement>(null);
     const { label, href, command } = tools[active];
     const feedback = copy?.command === command ? copy : undefined;
+    const commandStart = command.indexOf(" ");
 
     useEffect(() => {
         const terminal = terminalRef.current;
@@ -67,10 +69,11 @@ export function Terminal() {
 
     return (
         <>
-            <p>
-                Choose your tooling, install it, and run the starter. Yarn uses Node.js underneath.
-            </p>
-            <fieldset className={styles.pills} aria-label="Project tooling">
+            <p>Choose your tooling, install it, and run the starter.</p>
+            <fieldset
+                className={`${styles.choiceTabs} ${styles.toolTabs}`}
+                aria-label="Project tooling"
+            >
                 {tools.map((tool, index) => (
                     <button
                         key={tool.label}
@@ -81,7 +84,24 @@ export function Terminal() {
                             setCopy(undefined);
                         }}
                     >
-                        <Image src={tool.icon} alt="" width={18} height={18} unoptimized />{" "}
+                        <Image
+                            src={tool.icon}
+                            alt=""
+                            width={20}
+                            height={20}
+                            className={"darkIcon" in tool ? "dark:hidden" : undefined}
+                            unoptimized
+                        />
+                        {"darkIcon" in tool && (
+                            <Image
+                                src={tool.darkIcon}
+                                alt=""
+                                width={20}
+                                height={20}
+                                className="hidden dark:block"
+                                unoptimized
+                            />
+                        )}
                         {tool.label}
                     </button>
                 ))}
@@ -99,7 +119,10 @@ export function Terminal() {
                     Try it out
                 </button>
                 <div className={styles.terminalCopy}>
-                    <code>{command}</code>
+                    <code>
+                        {command.slice(0, commandStart)}{" "}
+                        <span>{command.slice(commandStart + 1)}</span>
+                    </code>
                     <button type="button" onClick={copyCommand} aria-label="Copy starter command">
                         {feedback?.done ? <Check aria-hidden /> : <Copy aria-hidden />}
                     </button>
@@ -109,7 +132,13 @@ export function Terminal() {
                 {feedback &&
                     (feedback.done ? "Command copied" : "Select the command to copy it manually")}
             </small>
-            <div className={styles.terminal} ref={terminalRef}>
+            <div
+                className={styles.terminal}
+                ref={terminalRef}
+                onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setRun((current) => current + 1);
+                }}
+            >
                 <div className={styles.stageBar}>
                     <span>
                         <TerminalIcon aria-hidden /> Terminal
@@ -135,6 +164,7 @@ export function Terminal() {
                             <b>◆</b> Choose a game template
                             <br />│ ● Visual Novel
                             <br />│ ○ Point &amp; Click
+                            <br />│ ○ Interactive Fiction
                         </div>
                     </div>
                     <div className={styles.terminalLaunch}>

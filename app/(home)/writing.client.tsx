@@ -2,7 +2,6 @@
 
 import { Markdown } from "@/components/ui/markdown";
 import { cn } from "@/lib/cn";
-import { Braces, CodeXml, PenLine } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import styles from "./home.module.css";
@@ -11,19 +10,16 @@ const WritingTabs = [
     {
         name: "ink",
         value: "ink",
-        Icon: PenLine,
         descriptionKey: "write_description_ink",
     },
     {
         name: "TypeScript",
         value: "ts",
-        Icon: CodeXml,
         descriptionKey: "write_description_ts",
     },
     {
         name: "JSON",
         value: "json",
-        Icon: Braces,
         descriptionKey: "write_description_json",
     },
 ] as const;
@@ -38,15 +34,18 @@ export function Writing({
 
     return (
         <div className="col-span-full">
-            <fieldset className={cn(styles.pills, "mb-4")} aria-label="Story language">
-                {WritingTabs.map(({ name, value, Icon }) => (
+            <fieldset
+                className={cn(styles.choiceTabs, styles.writingTabs)}
+                aria-label="Story language"
+            >
+                {WritingTabs.map(({ name, value }) => (
                     <button
                         key={value}
                         type="button"
                         aria-pressed={value === tab}
                         onClick={() => setTab(value)}
                     >
-                        <Icon aria-hidden /> {name}
+                        {name}
                     </button>
                 ))}
             </fieldset>

@@ -1,7 +1,9 @@
 import { Contributing } from "@/app/(home)/contributing";
 import { Hero } from "@/app/(home)/hero.client";
+import { NilaDemo } from "@/app/(home)/nila-demo.client";
 import { Terminal } from "@/app/(home)/terminal.client";
 import { Wrappers } from "@/app/(home)/wrappers";
+import { Workflow } from "@/app/(home)/workflow.client";
 import { AnybodyCanWrite } from "@/app/(home)/writing";
 import { HomeJsonLd } from "@/components/json-ld";
 import {
@@ -15,7 +17,7 @@ import {
     VeniceIcon,
 } from "@/components/ui/icons";
 import { homeDescription } from "@/lib/metadata";
-import { ArrowUpRight, Boxes, Braces, CodeXml, Gamepad2, Monitor, Smartphone } from "lucide-react";
+import { ArrowUpRight, Braces, CodeXml, Gamepad2, Monitor, Smartphone } from "lucide-react";
 import Image from "next/image";
 import DynamicLink from "@/components/dynamiclink";
 import styles from "./home.module.css";
@@ -35,12 +37,24 @@ const interfaceTools = [
 ];
 
 const rigs = [
-    { name: "Rigby2D", logo: "rigby.svg", href: "/start/canvas-rigby2d", width: 23 },
-    { name: "Spine", logo: "spine.svg", href: "/start/canvas-spine2d", width: 69 },
-    { name: "Live2D", logo: "live2d.svg", href: "/start/canvas-live2d", width: 86 },
+    { name: "Rigby2D", logo: "rigby.svg", href: "/start/canvas-rigby2d", width: 26, height: 26 },
+    {
+        name: "Spine",
+        logo: "spine.svg",
+        darkLogo: "spine-bright.svg",
+        href: "/start/canvas-spine2d",
+        width: 88,
+        height: 26,
+    },
+    {
+        name: "Live2D",
+        logo: "live2d-light.png",
+        darkLogo: "live2d-dark.png",
+        href: "/start/canvas-live2d",
+        width: 140,
+        height: 36,
+    },
 ];
-
-const rigDemo = "https://examples.pixi-vn.com/rigby2d/animation";
 
 export default function Home() {
     return (
@@ -70,7 +84,7 @@ export default function Home() {
                     <h2 id="home-workflow" className={styles.sectionTitle}>
                         From first line to launch.
                     </h2>
-                    <ol className={styles.workflow}>
+                    <Workflow>
                         <li className={`${styles.step} ${styles.centeredStep}`}>
                             <span className={styles.stepNumber} aria-hidden>
                                 1
@@ -125,7 +139,89 @@ export default function Home() {
                                 className={styles.featureImage}
                             />
                         </li>
-                    </ol>
+                    </Workflow>
+                </section>
+
+                <section
+                    className={`${styles.feature} ${styles.rigFeature}`}
+                    aria-labelledby="home-rigs"
+                >
+                    <div className={styles.featureCopy}>
+                        <h2 id="home-rigs">Give your characters a life of their own.</h2>
+                        <p>
+                            Bring skeletal rigs and expressive 2D characters into the scene with
+                            Rigby2D, Spine, or Live2D. Play animation tracks, swap appearances, and
+                            cue character reactions from the story.
+                        </p>
+                        <div className={styles.rigLinks}>
+                            {rigs.map(({ name, href, logo, darkLogo, width, height }) => (
+                                <DynamicLink
+                                    key={name}
+                                    href={href}
+                                    aria-label={`Read the ${name} guide`}
+                                >
+                                    <Image
+                                        src={`/home/${logo}`}
+                                        alt=""
+                                        width={width}
+                                        height={height}
+                                        className={darkLogo ? "dark:hidden" : undefined}
+                                        unoptimized
+                                    />
+                                    {darkLogo && (
+                                        <Image
+                                            src={`/home/${darkLogo}`}
+                                            alt=""
+                                            width={width}
+                                            height={height}
+                                            className="hidden dark:block"
+                                            unoptimized
+                                        />
+                                    )}
+                                    {name === "Rigby2D" && (
+                                        <span className={styles.rigLinkLabel}>{name}</span>
+                                    )}
+                                </DynamicLink>
+                            ))}
+                        </div>
+                    </div>
+                    <NilaDemo />
+                </section>
+
+                <section
+                    className={`${styles.feature} ${styles.reverse}`}
+                    aria-labelledby="home-interface"
+                >
+                    <div className={styles.featureCopy}>
+                        <h2 id="home-interface">Make the interface part of the story.</h2>
+                        <p>
+                            Build your menus, inventory, dialogue, and in-world interfaces with
+                            standard web elements. The narrative can open a screen or change what it
+                            shows, and the UI can update game state or advance the story.
+                        </p>
+                        <p>
+                            Use your preferred web framework. The React templates bring together
+                            shadcn/ui, Tailwind CSS, and Base UI, giving you and your coding agent
+                            familiar tools to customize.
+                        </p>
+                        <div className={styles.pills}>
+                            {interfaceTools.map(({ name, href, Icon }) => (
+                                <a key={name} href={href}>
+                                    <Icon aria-hidden /> {name}
+                                </a>
+                            ))}
+                        </div>
+                        <DynamicLink className={styles.textLink} href="/start/interface">
+                            Explore game interfaces <ArrowUpRight aria-hidden />
+                        </DynamicLink>
+                    </div>
+                    <Image
+                        src="/pointclick.png"
+                        width={1920}
+                        height={1080}
+                        alt="A point-and-click game with a room view, navigation, inventory, and clock"
+                        className={styles.featureImage}
+                    />
                 </section>
 
                 <section className={styles.feature} aria-labelledby="home-ai">
@@ -181,92 +277,6 @@ export default function Home() {
                             height={209}
                             alt="Pixi’VN developer tools showing information about a running scene"
                             className={styles.inspector}
-                        />
-                    </div>
-                </section>
-
-                <section
-                    className={`${styles.feature} ${styles.reverse}`}
-                    aria-labelledby="home-interface"
-                >
-                    <div className={styles.featureCopy}>
-                        <h2 id="home-interface">Make the interface part of the story.</h2>
-                        <p>
-                            Build your menus, inventory, dialogue, and in-world interfaces with
-                            standard web elements. The narrative can open a screen or change what it
-                            shows, and the UI can update game state or advance the story.
-                        </p>
-                        <p>
-                            Use your preferred web framework. The React templates bring together
-                            shadcn/ui, Tailwind CSS, and Base UI, giving you and your coding agent
-                            familiar tools to customize.
-                        </p>
-                        <div className={styles.pills}>
-                            {interfaceTools.map(({ name, href, Icon }) => (
-                                <a key={name} href={href}>
-                                    <Icon aria-hidden /> {name}
-                                </a>
-                            ))}
-                        </div>
-                        <DynamicLink className={styles.textLink} href="/start/interface">
-                            Explore game interfaces <ArrowUpRight aria-hidden />
-                        </DynamicLink>
-                    </div>
-                    <Image
-                        src="/pointclick.png"
-                        width={1920}
-                        height={1080}
-                        alt="A point-and-click game with a room view, navigation, inventory, and clock"
-                        className={styles.featureImage}
-                    />
-                </section>
-
-                <section className={styles.feature} aria-labelledby="home-rigs">
-                    <div className={styles.featureCopy}>
-                        <h2 id="home-rigs">Give your characters a life of their own.</h2>
-                        <p>
-                            Bring skeletal rigs and expressive 2D characters into the scene with
-                            Rigby2D, Spine, or Live2D. Play animation tracks, swap appearances, and
-                            cue character reactions from the story.
-                        </p>
-                        <div className={styles.rigLinks}>
-                            {rigs.map(({ name, href, logo, width }) => (
-                                <DynamicLink
-                                    key={name}
-                                    href={href}
-                                    aria-label={`Read the ${name} guide`}
-                                >
-                                    <Image
-                                        src={`/home/${logo}`}
-                                        alt={name}
-                                        width={width}
-                                        height={24}
-                                        unoptimized
-                                    />
-                                    {name === "Rigby2D" && name}
-                                </DynamicLink>
-                            ))}
-                        </div>
-                        <a
-                            className={styles.textLink}
-                            href={rigDemo}
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            Open the Rigby2D demo <ArrowUpRight aria-hidden />
-                        </a>
-                    </div>
-                    <div className={styles.visual}>
-                        <div className={styles.stageBar}>
-                            <span>
-                                <Boxes aria-hidden /> Rigby2D · Click the scene to change animation
-                            </span>
-                        </div>
-                        <iframe
-                            className={styles.rigFrame}
-                            title="Interactive Rigby2D mecha animation"
-                            src={rigDemo}
-                            loading="lazy"
                         />
                     </div>
                 </section>

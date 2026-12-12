@@ -13,7 +13,7 @@ export async function Contributing() {
     const t = await getTranslations("Contributing");
 
     return (
-        <section className={styles.community} aria-labelledby="home-community">
+        <section aria-labelledby="home-community">
             <div className={styles.communityIntro}>
                 <div>
                     <h2 id="home-community">{t("title")}</h2>
