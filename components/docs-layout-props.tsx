@@ -349,19 +349,6 @@ export async function startTree(lang?: string): Promise<DocsLayoutProps["tree"]>
                                     //     name: t("canvas-lights"),
                                     //     url: `${preUrl}/start/canvas-lights`,
                                     // },
-                                    // {
-                                    //     type: "page",
-                                    //     name: t("canvas-threejs"),
-                                    //     url: `${preUrl}/start/canvas-threejs`,
-                                    //     icon: (
-                                    //         <Image
-                                    //             width={16}
-                                    //             height={16}
-                                    //             src="/threejs.svg"
-                                    //             alt="Three.js"
-                                    //         />
-                                    //     ),
-                                    // },
                                 ],
                             },
                         ],
