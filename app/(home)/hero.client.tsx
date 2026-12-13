@@ -26,6 +26,7 @@ export function Hero() {
         <section className={styles.hero} aria-labelledby="home-title">
             <div className={styles.heroLayout}>
                 <div className={styles.heroCopy}>
+                    <Image src={Mascot} alt="" sizes="80px" className={styles.mascotTitle} />
                     <h1 id="home-title">
                         {t.rich("headline", {
                             br: () => <br />,
