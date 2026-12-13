@@ -1,13 +1,16 @@
 import { KofiIcon, KofiLogo } from "@/components/ui/icons";
+import { isLocalDev } from "@/lib/dev-mode";
 import {
     fetchAllContributors,
     fetchCrowdinTranslators,
     fetchKofiSupporters,
 } from "@/lib/get-contributors";
 import { contributorRepos, gitConfig, kofiUrl } from "@/lib/shared";
+import { Heart } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import styles from "./home.module.css";
+import translatorsPreview from "./translators-preview.json";
 
 export async function Contributing() {
     const t = await getTranslations("Contributing");
@@ -43,56 +46,18 @@ async function KofiSupporters() {
     const supporters = await fetchKofiSupporters();
 
     return (
-        <div>
-            <h3>{t("supporters")}</h3>
-            {supporters.length === 0 && (
-                <a className={styles.textLink} href={kofiUrl}>
-                    Visit Ko-fi
-                </a>
-            )}
-            <div className="flex flex-row flex-wrap items-center gap-2">
-                {supporters.map((supporter) => {
-                    const className =
-                        "flex items-center gap-2 rounded-full border border-fd-border bg-fd-card px-3 py-1.5 text-sm";
-                    const content = (
-                        <>
-                            {supporter.icon && (
-                                <Image
-                                    src={supporter.icon}
-                                    alt={`${supporter.name}'s icon`}
-                                    unoptimized
-                                    width={20}
-                                    height={20}
-                                    loading="lazy"
-                                    className="size-5 rounded-full"
-                                />
-                            )}
-                            <span>{supporter.name}</span>
-                            <span className="flex items-center gap-1 text-fd-muted-foreground">
-                                <KofiIcon className="size-4" />
-                                {supporter.coffees}
-                            </span>
-                        </>
-                    );
-
-                    return supporter.link ? (
-                        <a
-                            key={supporter.name}
-                            href={supporter.link}
-                            target="_blank"
-                            rel="noreferrer noopener"
-                            className={`${className} transition-colors hover:bg-fd-accent`}
-                        >
-                            {content}
-                        </a>
-                    ) : (
-                        <div key={supporter.name} className={className}>
-                            {content}
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
+        <CommunityGroup
+            variant="supporters"
+            title={t("supporters")}
+            people={supporters.map((supporter) => ({
+                key: supporter.name,
+                name: supporter.name,
+                href: supporter.link,
+                avatarUrl: supporter.icon,
+                count: supporter.coffees,
+                unit: "coffee",
+            }))}
+        />
     );
 }
 
@@ -101,17 +66,16 @@ async function GithubContributors() {
     const contributors = await fetchAllContributors(gitConfig.user, contributorRepos);
 
     return (
-        <AvatarGroup
+        <CommunityGroup
+            variant="contributors"
             title={t("contributors")}
-            fallback={{
-                href: `https://github.com/${gitConfig.user}/${gitConfig.repo}/graphs/contributors`,
-                label: "View contributors on GitHub",
-            }}
             people={contributors.map((contributor) => ({
                 key: contributor.login,
+                name: contributor.login,
                 href: `https://github.com/${contributor.login}`,
                 avatarUrl: contributor.avatar_url,
-                alt: `${contributor.login}'s avatar`,
+                count: contributor.contributions,
+                unit: "contribution",
             }))}
         />
     );
@@ -120,64 +84,113 @@ async function GithubContributors() {
 async function CrowdinTranslators() {
     const t = await getTranslations("Contributing");
     const translators = await fetchCrowdinTranslators();
+    const people = isLocalDev && translators.length === 0 ? translatorsPreview : translators;
 
     return (
-        <AvatarGroup
+        <CommunityGroup
+            variant="translators"
             title={t("translators")}
-            fallback={{
-                href: "https://crowdin.com/project/pixi-vn",
-                label: "Visit the Crowdin project",
-            }}
-            people={translators.map((translator) => ({
+            people={people.map((translator) => ({
                 key: translator.login,
+                name: translator.name || translator.login,
                 href: translator.profileUrl,
                 avatarUrl: translator.avatarUrl,
-                alt: `${translator.name || translator.login}'s avatar`,
             }))}
         />
     );
 }
 
-function AvatarGroup({
+type CommunityPerson = {
+    key: string;
+    name: string;
+    href?: string;
+    avatarUrl?: string;
+} & ({ count: number; unit: "coffee" | "contribution" } | { count?: undefined });
+
+function CommunityGroup({
+    variant,
     title,
     people,
-    fallback,
 }: {
+    variant: "supporters" | "contributors" | "translators";
     title: string;
-    people: { key: string; href: string; avatarUrl: string; alt: string }[];
-    fallback: { href: string; label: string };
+    people: CommunityPerson[];
 }) {
+    const compact = variant === "translators";
+
     return (
-        <div>
-            <h3>{title}</h3>
-            {people.length === 0 && (
-                <a className={styles.textLink} href={fallback.href}>
-                    {fallback.label}
-                </a>
-            )}
-            <div className="flex flex-row flex-wrap items-center md:pe-3">
-                {people.map((person, i) => (
-                    <a
-                        key={person.key}
-                        href={person.href}
-                        rel="noreferrer noopener"
-                        target="_blank"
-                        title={person.key}
-                        className="size-10 overflow-hidden rounded-full border-2 border-fd-background bg-fd-background motion-safe:transition-transform motion-safe:duration-200 hover:z-50 motion-safe:hover:scale-110 md:-mr-2 md:size-11"
-                        style={{ zIndex: people.length - i }}
-                    >
-                        <Image
-                            src={person.avatarUrl}
-                            alt={person.alt}
-                            unoptimized
-                            width={48}
-                            height={48}
-                            loading="lazy"
-                            className="size-full"
-                        />
-                    </a>
-                ))}
+        <div className={styles.communityGroup} data-group={variant}>
+            <div className={styles.communityGroupHeading}>
+                <h3>
+                    {variant === "supporters" && (
+                        <Heart className={styles.communityHeart} size={20} aria-hidden="true" />
+                    )}
+                    {title}
+                </h3>
             </div>
+            {people.length > 0 && (
+                <ul className={styles.communityRoster}>
+                    {people.map((person) => {
+                        const content = (
+                            <>
+                                <span className={styles.communityAvatar} aria-hidden="true">
+                                    {person.avatarUrl ? (
+                                        <Image
+                                            src={person.avatarUrl}
+                                            alt=""
+                                            width={40}
+                                            height={40}
+                                            unoptimized
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        person.name.slice(0, 1).toUpperCase()
+                                    )}
+                                </span>
+                                {!compact && (
+                                    <span className={styles.communityName}>{person.name}</span>
+                                )}
+                                {person.count !== undefined && (
+                                    <span className={styles.communityCount}>
+                                        {person.unit === "coffee" && (
+                                            <KofiIcon className="size-4" aria-hidden="true" />
+                                        )}
+                                        {person.unit === "coffee" ? (
+                                            <>
+                                                {person.count}
+                                                <span>
+                                                    {person.count === 1 ? " coffee" : " coffees"}
+                                                </span>
+                                            </>
+                                        ) : (
+                                            `${person.count.toLocaleString("en")} ${person.count === 1 ? "contribution" : "contributions"}`
+                                        )}
+                                    </span>
+                                )}
+                            </>
+                        );
+
+                        return (
+                            <li key={person.key}>
+                                {person.href ? (
+                                    <a
+                                        className={styles.communityPerson}
+                                        aria-label={compact ? person.name : undefined}
+                                        title={compact ? person.name : undefined}
+                                        href={person.href}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        {content}
+                                    </a>
+                                ) : (
+                                    <div className={styles.communityPerson}>{content}</div>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
         </div>
     );
 }

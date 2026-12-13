@@ -1,5 +1,6 @@
 import { Contributing } from "@/app/(home)/contributing";
 import { Hero } from "@/app/(home)/hero.client";
+import { InterfaceGallery } from "@/app/(home)/interface-gallery";
 import { NilaDemo } from "@/app/(home)/nila-demo.client";
 import { Terminal } from "@/app/(home)/terminal.client";
 import { Wrappers } from "@/app/(home)/wrappers";
@@ -9,22 +10,26 @@ import { HomeJsonLd } from "@/components/json-ld";
 import {
     BaseIcon,
     CloudeIcon,
-    CodexIcon,
+    GooglePlayLogo,
+    ItchLogo,
+    MotionIcon,
     OpenCodeIcon,
     ReactIcon,
+    RedditLogo,
     ShadcnIcon,
+    SteamLogo,
     TailwindcssIcon,
     VeniceIcon,
 } from "@/components/ui/icons";
 import { homeDescription } from "@/lib/metadata";
-import { ArrowUpRight, Braces, CodeXml, Gamepad2, Monitor, Smartphone } from "lucide-react";
+import { ArrowUpRight, Braces, CodeXml, Gamepad2, Monitor } from "lucide-react";
 import Image from "next/image";
 import DynamicLink from "@/components/dynamiclink";
 import styles from "./home.module.css";
 
 const agents = [
     { name: "Claude Code", href: "https://claude.com/claude-code", Icon: CloudeIcon },
-    { name: "Codex", href: "https://openai.com/codex/", Icon: CodexIcon },
+    { name: "Codex", href: "https://openai.com/codex/", Icon: "/home/codex-blossom.svg" },
     { name: "Venice", href: "https://venice.ai/", Icon: VeniceIcon },
     { name: "OpenCode", href: "https://opencode.ai/", Icon: OpenCodeIcon },
 ];
@@ -34,6 +39,7 @@ const interfaceTools = [
     { name: "shadcn/ui", href: "https://ui.shadcn.com/", Icon: ShadcnIcon },
     { name: "Tailwind CSS", href: "https://tailwindcss.com/", Icon: TailwindcssIcon },
     { name: "Base UI", href: "https://base-ui.com/", Icon: BaseIcon },
+    { name: "Motion", href: "https://motion.dev/docs/react", Icon: MotionIcon },
 ];
 
 const rigs = [
@@ -54,6 +60,13 @@ const rigs = [
         width: 140,
         height: 36,
     },
+];
+
+const distributionPlatforms = [
+    { name: "Steam", href: "/start/distribution-steam", Logo: SteamLogo },
+    { name: "itch.io", href: "/start/distribution-itchio", Logo: ItchLogo },
+    { name: "Reddit", href: "/start/distribution-reddit", Logo: RedditLogo },
+    { name: "Google Play", href: "/start/distribution-desktop-mobile", Logo: GooglePlayLogo },
 ];
 
 export default function Home() {
@@ -106,38 +119,34 @@ export default function Home() {
                             <h3>Take your game beyond the browser.</h3>
                             <div>
                                 <p>
-                                    Roves packages web games built with any framework. Its prebuilt
-                                    Rust and Servo runtime lets you ship a native desktop build
-                                    without installing a Rust toolchain. Package mobile builds for
-                                    Android and iOS, with consoles on the roadmap.
+                                    Roves is a cross-platform runtime built for games. Bring your
+                                    web game to desktop, Android, and iOS, with console support in
+                                    development.
                                 </p>
-                                <p>
+                                <p className="text-sm">
                                     Manage platform settings from one project configuration. Add
                                     diagnostics, mods and DLC, AI playtesting via MCP, or Steamworks
                                     features when your game needs them.
                                 </p>
-                                <div className={styles.targets}>
-                                    <span>
-                                        <Monitor aria-hidden /> Desktop
-                                    </span>
-                                    <span>
-                                        <Smartphone aria-hidden /> Android and iOS
-                                    </span>
-                                    <span>
-                                        <Gamepad2 aria-hidden /> Console roadmap
-                                    </span>
-                                </div>
                                 <a className={styles.textLink} href="https://roves.pixi-vn.com/">
                                     Explore Roves <ArrowUpRight aria-hidden />
                                 </a>
                             </div>
                             <Image
-                                src="/home/packmaster.webp"
-                                width={960}
-                                height={613}
-                                alt="The Roves Packmaster desktop packaging interface"
-                                className={styles.featureImage}
+                                src="/home/play-across-devices.webp"
+                                width={1536}
+                                height={512}
+                                sizes="(max-width: 700px) 80vw, (max-width: 1328px) 44vw, 544px"
+                                alt="A laptop and landscape smartphone showing the Pixi’VN mascot in the same underwater visual novel scene, beside a controller and falling cherry petals"
+                                className={`${styles.featureImage} ${styles.shippingImage}`}
                             />
+                            <div className={styles.shippingPlatforms}>
+                                {distributionPlatforms.map(({ name, href, Logo }) => (
+                                    <DynamicLink key={name} href={href} aria-label={name}>
+                                        <Logo aria-hidden />
+                                    </DynamicLink>
+                                ))}
+                            </div>
                         </li>
                     </Workflow>
                 </section>
@@ -193,16 +202,17 @@ export default function Home() {
                     aria-labelledby="home-interface"
                 >
                     <div className={styles.featureCopy}>
-                        <h2 id="home-interface">Make the interface part of the story.</h2>
+                        <h2 id="home-interface">Stravolgi l’interfaccia di base.</h2>
                         <p>
-                            Build your menus, inventory, dialogue, and in-world interfaces with
-                            standard web elements. The narrative can open a screen or change what it
-                            shows, and the UI can update game state or advance the story.
+                            Start with fully working menus, dialogue, inventories, and settings, all
+                            with a simple default design. Describe the style you want in a prompt,
+                            and a coding agent can rework the visuals, layouts, and interactions,
+                            then test the details in your running game.
                         </p>
                         <p>
-                            Use your preferred web framework. The React templates bring together
-                            shadcn/ui, Tailwind CSS, and Base UI, giving you and your coding agent
-                            familiar tools to customize.
+                            The React templates use shadcn/ui, Tailwind CSS, Base UI, and Motion.
+                            They give you an open canvas to make your own, with a large ecosystem of
+                            compatible components, plugins, and integrations.
                         </p>
                         <div className={styles.pills}>
                             {interfaceTools.map(({ name, href, Icon }) => (
@@ -211,36 +221,37 @@ export default function Home() {
                                 </a>
                             ))}
                         </div>
-                        <DynamicLink className={styles.textLink} href="/start/interface">
-                            Explore game interfaces <ArrowUpRight aria-hidden />
-                        </DynamicLink>
                     </div>
-                    <Image
-                        src="/pointclick.png"
-                        width={1920}
-                        height={1080}
-                        alt="A point-and-click game with a room view, navigation, inventory, and clock"
-                        className={styles.featureImage}
-                    />
+                    <InterfaceGallery />
                 </section>
 
                 <section className={styles.feature} aria-labelledby="home-ai">
                     <div className={styles.featureCopy}>
                         <h2 id="home-ai">Give your AI a play button.</h2>
                         <p>
-                            Pixi’VN’s Agent Skills teach coding assistants one feature at a time,
-                            from writing dialogue and branching choices to wiring saves, UI, and
-                            animations.
+                            Pixi’VN’s Agent Skills teach coding assistants how to use the engine’s
+                            features, from writing dialogue and branching choices in ink to setting
+                            up saves, interfaces, and animations.
                         </p>
                         <p>
-                            With Chrome DevTools MCP and Pixi’VN’s testing API, an agent can open
-                            your game, make choices, inspect state, and check branches in a real
-                            browser.
+                            With Chrome DevTools MCP and Pixi’VN’s development-only testing API, an
+                            agent can play through branches in a real browser, query specific game
+                            state to keep token use low, and read console errors and warnings,
+                            including those reported by ink.
                         </p>
                         <div className={styles.pills}>
                             {agents.map(({ name, href, Icon }) => (
                                 <a key={name} href={href}>
-                                    <Icon aria-hidden /> {name}
+                                    {typeof Icon === "string" ? (
+                                        <span
+                                            aria-hidden
+                                            className={styles.agentMark}
+                                            style={{ maskImage: `url(${Icon})` }}
+                                        />
+                                    ) : (
+                                        <Icon aria-hidden />
+                                    )}
+                                    {name}
                                 </a>
                             ))}
                         </div>
@@ -272,11 +283,12 @@ export default function Home() {
                             </li>
                         </ol>
                         <Image
-                            src="/devtool-info.png"
-                            width={785}
-                            height={209}
-                            alt="Pixi’VN developer tools showing information about a running scene"
-                            className={styles.inspector}
+                            src="/home/ai-browser-playtest.webp"
+                            width={1440}
+                            height={600}
+                            sizes="(max-width: 700px) 90vw, (max-width: 1328px) 48vw, 600px"
+                            alt="An AI agent selects a dialogue choice in a separate browser game and receives the game state in return"
+                            className={styles.playtestImage}
                         />
                     </div>
                 </section>

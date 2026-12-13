@@ -1,5 +1,6 @@
-import { isLightDev } from "@/lib/dev-mode";
 import { kofiApiUrl } from "@/lib/shared";
+
+const directoryTimeoutMs = 5000;
 
 export interface Contributor {
     login: string;
@@ -8,8 +9,6 @@ export interface Contributor {
 }
 
 async function fetchContributors(owner: string, repo: string): Promise<Contributor[]> {
-    // no remote data in light local development (see `lib/dev-mode.ts`)
-    if (isLightDev) return [];
     try {
         const headers = new Headers();
         if (process.env.GITHUB_TOKEN)
@@ -19,6 +18,7 @@ async function fetchContributors(owner: string, repo: string): Promise<Contribut
             `https://api.github.com/repos/${owner}/${repo}/contributors?per_page=100`,
             {
                 headers,
+                signal: AbortSignal.timeout(directoryTimeoutMs),
                 next: { revalidate: 60 * 60 * 24 },
             },
         );
@@ -66,13 +66,14 @@ interface CrowdinMember {
 export async function fetchCrowdinTranslators(): Promise<Translator[]> {
     const token = process.env.CROWDIN_TOKEN;
     const projectId = process.env.CROWDIN_PROJECT_ID;
-    if (isLightDev || !token || !projectId) return [];
+    if (!token || !projectId) return [];
 
     try {
         const response = await fetch(
             `https://api.crowdin.com/api/v2/projects/${projectId}/members?role=translator&limit=500`,
             {
                 headers: { Authorization: `Bearer ${token}` },
+                signal: AbortSignal.timeout(directoryTimeoutMs),
                 next: { revalidate: 60 * 60 * 24 },
             },
         );
@@ -105,9 +106,9 @@ export interface KofiSupporter {
 }
 
 export async function fetchKofiSupporters(): Promise<KofiSupporter[]> {
-    if (isLightDev) return [];
     try {
         const response = await fetch(kofiApiUrl, {
+            signal: AbortSignal.timeout(directoryTimeoutMs),
             next: { revalidate: 60 * 60 },
         });
 

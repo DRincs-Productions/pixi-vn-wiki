@@ -6,10 +6,11 @@ import LayoutProvider from "../layout.provider";
 
 export default async function Layout({ children }: LayoutProps<"/">) {
     setRequestLocale("en");
-    const linksVar = await homeLinks();
+    const options = baseOptions();
+    const links = [...(await homeLinks()), ...(options.links ?? [])];
     return (
         <LayoutProvider>
-            <HomeLayout {...baseOptions()} links={linksVar}>
+            <HomeLayout {...options} links={links}>
                 {children}
             </HomeLayout>
         </LayoutProvider>
