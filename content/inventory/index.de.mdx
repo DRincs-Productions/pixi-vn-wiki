@@ -1,0 +1,101 @@
+---
+title: Inventory
+description: Pixi’VN Inventory is a Pixi’VN extension that adds items, inventories, money and shops. How to install and set it up.
+---
+
+**What is Pixi’VN Inventory?** Pixi’VN Inventory is an extension for Pixi’VN that adds items, inventories, money and shops. Characters and shops own items and money, every change is validated and atomic, and everything is saved, rewound with "go back" and reset when a new game starts, without extra code.
+
+## Installation
+
+To install the package in an existing JavaScript project, use one of the following commands:
+
+```npm
+npm install @drincs/pixi-vn-inventory
+```
+
+Importing `@drincs/pixi-vn-inventory` once (for example in the files where you register your items) is enough to connect it to the Pixi’VN saves.
+
+<Accordions>
+
+<Accordion title="ink" id="ink">
+
+You can enable the inventory hashtag commands and variables in your **ink** scripts by using the [`createInventoryHandler`](/jsdoc/pixi-vn-inventory/ink/functions/createInventoryHandler) function. It requires `zod`.
+
+```ts title="content/ink/hashtag-commands.ts"
+import { addBaseHashtagCommands } from "@drincs/pixi-vn-ink";
+import { createInventoryHandler } from "@drincs/pixi-vn-inventory/ink"; // [!code focus]
+import { characterIds } from "@/pixi-vn.keys.gen";
+import { inventoryItemIds, inventoryShopIds } from "@/inventory.keys.gen"; // [!code focus]
+
+addBaseHashtagCommands({ bundleIds, assetAliasIds });
+// [!code focus:6]
+createInventoryHandler({
+    customerId: "mc", // who buys and sells when an ink command does not say it
+    itemIds: inventoryItemIds,
+    shopIds: inventoryShopIds,
+    characterIds,
+});
+```
+
+The ID lists are optional: when they are passed, a command with an unknown ID is reported as a validation error.
+
+</Accordion>
+
+<Accordion title="Vite.js-Plugin" id="vite-plugin">
+
+For a better developer experience, use [`vitePluginInventory`](/jsdoc/pixi-vn-inventory/vite/functions/vitePluginInventory):
+
+```ts tab="vite.config.ts"
+import { defineConfig } from "vite";
+import { vitePluginInventory } from "@drincs/pixi-vn-inventory/vite";
+
+export default defineConfig({
+    // ...
+    plugins: [
+        // other plugins...
+        vitePluginInventory({ typeFilePath: "./src/inventory.keys.gen.ts" }),
+    ],
+});
+```
+
+| Option           | Beschreibung                                                                                                                                                                                                                                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `items`, `shops` | Globs of the files that register items and shops. Not needed when the `content` option of the Pixi’VN plugin already loads them.                                                                                                                                                                           |
+| `typeFilePath`   | Path of a generated file with the lists of item and shop IDs (`inventoryItemIds`, `inventoryShopIds`) and the types that make TypeScript check the IDs you write.                                                                                                                                          |
+| `testing`        | `true` (default) exposes `window.inventory` while the development server runs: a bridge ([`InventoryTestingAPI`](/jsdoc/pixi-vn-inventory/index/interfaces/InventoryTestingAPI)) to read and change the inventories from the browser console or an AI agent. It is never included in the production build. |
+
+</Accordion>
+
+<Accordion title="Agent Skills" id="agent-skills">
+
+Pixi’VN Inventory ships a set of [Agent Skills](https://www.skills.sh/) that teach AI coding assistants how to correctly use each part of the library. If the project uses *ink*, the skills prefer *ink* hashtag commands over TypeScript labels.
+
+**Codex**:
+
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-inventory@latest --skill '*' --agent codex -g -y
+```
+
+**Claude Code**:
+
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-inventory@latest --skill '*' --agent claude-code -g -y
+```
+
+**Andere Agenten (universell)**:
+
+```npm
+npx skills@latest add DRincs-Productions/pixi-vn-inventory@latest --skill '*' --agent universal -g -y
+```
+
+</Accordion>
+
+</Accordions>
+
+## Features
+
+Pixi’VN Inventory provides the following features (the order is important):
+
+1. <DynamicLink href="/inventory/items">Items</DynamicLink>
+2. <DynamicLink href="/inventory/inventories">Inventories and money</DynamicLink>
+3. <DynamicLink href="/inventory/shops">Shops</DynamicLink>
