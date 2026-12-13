@@ -1,4 +1,5 @@
 import { routing } from "@/i18n/routing";
+import { isLocalDev } from "@/lib/dev-mode";
 import { hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -14,7 +15,7 @@ export default async function RootLayout({
 }) {
     // Ensure that the incoming `locale` is valid
     const { lang } = await params;
-    if (!hasLocale(routing.locales, lang)) {
+    if (isLocalDev || !hasLocale(routing.locales, lang)) {
         notFound();
     }
     return <LayoutProvider lang={lang}>{children}</LayoutProvider>;

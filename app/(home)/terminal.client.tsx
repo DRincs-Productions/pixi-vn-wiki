@@ -1,125 +1,180 @@
 "use client";
 
-import { cn } from "@/lib/cn";
-import { TerminalIcon } from "lucide-react";
-import { Fragment, type HTMLAttributes, type ReactElement, useEffect, useState } from "react";
+import { Check, Copy, Download, Gamepad2, Terminal as TerminalIcon } from "lucide-react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import styles from "./home.module.css";
 
-export function CreateAppAnimation() {
-    const installCmd = "npm create pixi-vn@latest";
-    const tickTime = 100;
-    const timeCommandEnter = installCmd.length;
-    const timeCommandRun = timeCommandEnter + 3;
-    const timeCommandEnd = timeCommandRun + 3;
-    const timeWindowOpen = timeCommandEnd + 1;
-    const timeEnd = timeWindowOpen + 1;
+const tools = [
+    {
+        label: "Bun",
+        icon: "/home/bun.svg",
+        href: "https://bun.sh/docs/installation",
+        command: "bun create pixi-vn@latest",
+    },
+    {
+        label: "Node.js",
+        icon: "/home/nodejs.svg",
+        href: "https://nodejs.org/en/download",
+        command: "npm create pixi-vn@latest",
+    },
+    {
+        label: "Deno",
+        icon: "/home/deno.svg",
+        darkIcon: "/home/deno-dark.svg",
+        href: "https://docs.deno.com/runtime/getting_started/installation/",
+        command: "deno create npm:pixi-vn@latest",
+    },
+    {
+        label: "pnpm",
+        icon: "/home/pnpm.svg",
+        href: "https://pnpm.io/installation",
+        command: "pnpm create pixi-vn@latest",
+    },
+] as const;
 
-    const [tick, setTick] = useState(timeEnd);
+export function Terminal() {
+    const [active, setActive] = useState(0);
+    const [copy, setCopy] = useState<{ command: string; done: boolean }>();
+    const [run, setRun] = useState(0);
+    const terminalRef = useRef<HTMLDivElement>(null);
+    const { label, href, command } = tools[active];
+    const feedback = copy?.command === command ? copy : undefined;
+    const commandStart = command.indexOf(" ");
 
     useEffect(() => {
-        const timer = setInterval(() => {
-            setTick((prev) => (prev >= timeEnd ? prev : prev + 1));
-        }, tickTime);
+        const terminal = terminalRef.current;
+        if (!terminal) return;
 
-        return () => {
-            clearInterval(timer);
-        };
-    }, [timeEnd]);
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry.isIntersecting) return;
+                setRun((current) => current || 1);
+                observer.disconnect();
+            },
+            { threshold: 0.25 },
+        );
+        observer.observe(terminal);
+        return () => observer.disconnect();
+    }, []);
 
-    const lines: ReactElement[] = [];
-
-    lines.push(
-        <span key="command_type">
-            {installCmd.substring(0, tick)}
-            {tick < timeCommandEnter && (
-                <div className="inline-block h-3 w-1 animate-pulse bg-white" />
-            )}
-        </span>,
-    );
-
-    if (tick >= timeCommandEnter) {
-        lines.push(<span key="space"> </span>);
+    async function copyCommand() {
+        try {
+            await navigator.clipboard.writeText(command);
+            setCopy({ command, done: true });
+        } catch {
+            setCopy({ command, done: false });
+        }
     }
 
-    if (tick > timeCommandRun)
-        lines.push(
-            <Fragment key="command_response">
-                {tick > timeCommandRun + 1 && (
-                    <>
-                        <span className="font-bold">◇ Project name</span>
-                        <span>│ My Game</span>
-                    </>
-                )}
-                {tick > timeCommandRun + 2 && (
-                    <>
-                        <span>│</span>
-                        <span className="font-bold">
-                            ◆ Select the type of game you want to create:
-                        </span>
-                    </>
-                )}
-                {tick > timeCommandRun + 3 && (
-                    <>
-                        <span>│ ● Visual Novel</span>
-                        <span>│ ○ Point & Click</span>
-                    </>
-                )}
-            </Fragment>,
-        );
-
     return (
-        <div
-            className="relative"
-            onMouseEnter={() => {
-                if (tick >= timeEnd) {
-                    setTick(0);
-                }
-            }}
-        >
-            {tick > timeWindowOpen && (
-                <LaunchAppWindow className="absolute bottom-5 right-4 z-10 animate-in fade-in slide-in-from-top-10" />
-            )}
-            <pre className="overflow-hidden rounded-xl border text-[13px] shadow-lg relative">
-                {/* scanline overlay — gives a retro CRT feel */}
-                <div
-                    className="absolute inset-0 pointer-events-none z-10 rounded-xl"
-                    style={{
-                        backgroundImage:
-                            "repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,var(--pixivn-scanline-opacity,0.04)) 2px, rgba(0,0,0,var(--pixivn-scanline-opacity,0.04)) 4px)",
-                    }}
-                />
-                <div className="flex flex-row items-center gap-2 border-b px-4 py-2">
-                    <TerminalIcon className="size-4" /> <span className="font-bold">Terminal</span>
-                    <div className="grow" />
-                    <div className="size-2 rounded-full bg-red-400" />
+        <>
+            <p>Choose your tooling, install it, and run the starter.</p>
+            <fieldset
+                className={`${styles.choiceTabs} ${styles.toolTabs}`}
+                aria-label="Project tooling"
+            >
+                {tools.map((tool, index) => (
+                    <button
+                        key={tool.label}
+                        type="button"
+                        aria-pressed={index === active}
+                        onClick={() => {
+                            setActive(index);
+                            setCopy(undefined);
+                        }}
+                    >
+                        <Image
+                            src={tool.icon}
+                            alt=""
+                            width={20}
+                            height={20}
+                            className={"darkIcon" in tool ? "dark:hidden" : undefined}
+                            unoptimized
+                        />
+                        {"darkIcon" in tool && (
+                            <Image
+                                src={tool.darkIcon}
+                                alt=""
+                                width={20}
+                                height={20}
+                                className="hidden dark:block"
+                                unoptimized
+                            />
+                        )}
+                        {tool.label}
+                    </button>
+                ))}
+            </fieldset>
+            <a className={styles.textLink} href={href}>
+                <Download aria-hidden /> Install {label}
+            </a>
+            <div className={styles.terminalControls}>
+                <button
+                    className={styles.terminalReplay}
+                    type="button"
+                    onClick={() => setRun((current) => current + 1)}
+                    aria-label="Try it out: replay the terminal demo"
+                >
+                    Try it out
+                </button>
+                <div className={styles.terminalCopy}>
+                    <code>
+                        {command.slice(0, commandStart)}{" "}
+                        <span>{command.slice(commandStart + 1)}</span>
+                    </code>
+                    <button type="button" onClick={copyCommand} aria-label="Copy starter command">
+                        {feedback?.done ? <Check aria-hidden /> : <Copy aria-hidden />}
+                    </button>
                 </div>
-                <div className="min-h-[200px] bg-gradient-to-b from-fd-card">
-                    <code className="grid p-4">{lines}</code>
-                </div>
-            </pre>
-        </div>
-    );
-}
-
-function LaunchAppWindow(props: HTMLAttributes<HTMLDivElement>): React.ReactElement {
-    return (
-        <div
-            {...props}
-            className={cn(
-                "overflow-hidden rounded-md border bg-fd-background shadow-xl",
-                props.className,
-            )}
-        >
+            </div>
+            <small className={styles.terminalStatus} role="status">
+                {feedback &&
+                    (feedback.done ? "Command copied" : "Select the command to copy it manually")}
+            </small>
             <div
-                className="relative flex h-6 flex-row items-center border-b px-4 text-xs text-white"
-                style={{
-                    /* darken brand colors ~25% so white text meets WCAG AA (≥4.5:1) */
-                    background:
-                        "linear-gradient(90deg, color-mix(in oklab, var(--color-brand-primary) 75%, black), color-mix(in oklab, var(--color-brand-secondary) 75%, black))",
+                className={styles.terminal}
+                ref={terminalRef}
+                onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setRun((current) => current + 1);
                 }}
             >
-                <p className="absolute inset-x-0 text-center">Visual Studio Code</p>
+                <div className={styles.stageBar}>
+                    <span>
+                        <TerminalIcon aria-hidden /> Terminal
+                    </span>
+                    <span className={styles.terminalLight} aria-hidden />
+                </div>
+                <div
+                    key={`${command}-${run}`}
+                    className={styles.terminalBody}
+                    data-playing={run > 0}
+                    style={{ "--command-steps": command.length } as CSSProperties}
+                    aria-hidden
+                >
+                    <code className={styles.terminalInput}>
+                        <b>$</b> <span>{command}</span>
+                    </code>
+                    <div className={styles.terminalPrompts}>
+                        <div>
+                            <b>◇</b> Project name
+                            <br />│ My Game
+                        </div>
+                        <div>
+                            <b>◆</b> Choose a game template
+                            <br />│ ● Visual Novel
+                            <br />│ ○ Point &amp; Click
+                            <br />│ ○ Interactive Fiction
+                        </div>
+                    </div>
+                    <div className={styles.terminalLaunch}>
+                        <strong>
+                            <Gamepad2 /> Pixi’VN Preview
+                        </strong>
+                        <span>New game launched!</span>
+                    </div>
+                </div>
             </div>
-            <div className="p-4 text-sm">New Game launched!</div>
-        </div>
+        </>
     );
 }

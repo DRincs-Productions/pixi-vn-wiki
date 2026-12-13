@@ -1,8 +1,9 @@
 import { createMDX } from "fumadocs-mdx/next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+const localDev = process.env.NODE_ENV === "development";
 // "light" local development: see `lib/dev-mode.ts`. Disable it with `WIKI_FULL_DEV=1`.
-const lightDev = process.env.NODE_ENV === "development" && process.env.WIKI_FULL_DEV !== "1";
+const lightDev = localDev && process.env.WIKI_FULL_DEV !== "1";
 // also needed in `process.env` (not only in `env`): the fumadocs macro evaluates `lib/source.ts` outside the bundle
 process.env.WIKI_LIGHT_DEV = lightDev ? "1" : "0";
 
@@ -11,7 +12,8 @@ const withNextIntl = createNextIntlPlugin();
 
 /** @type {import('next').NextConfig} */
 const config = {
-    output: "export",
+    // Localized routes have no static params in development. Let the layout return a 404.
+    ...(!localDev && { output: "export" }),
     reactStrictMode: true,
     serverExternalPackages: ["@takumi-rs/core"],
     env: {

@@ -13,9 +13,10 @@ export default async function Layout({
 }) {
     const { lang } = await params;
     setRequestLocale(lang);
-    const linksVar = await homeLinks(lang);
+    const options = baseOptions();
+    const links = [...(await homeLinks(lang)), ...(options.links ?? [])];
     return (
-        <HomeLayout {...baseOptions()} links={linksVar}>
+        <HomeLayout {...options} links={links}>
             {children}
         </HomeLayout>
     );

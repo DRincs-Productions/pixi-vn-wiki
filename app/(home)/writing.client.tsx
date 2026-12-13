@@ -2,9 +2,9 @@
 
 import { Markdown } from "@/components/ui/markdown";
 import { cn } from "@/lib/cn";
-import { Dot } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Fragment, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import styles from "./home.module.css";
 
 const WritingTabs = [
     {
@@ -34,27 +34,23 @@ export function Writing({
 
     return (
         <div className="col-span-full">
-            <div className="flex justify-center items-center gap-4 text-fd-muted-foreground mb-6">
-                {WritingTabs.map((item) => (
-                    <Fragment key={item.value}>
-                        <Dot className="size-4 first:hidden" />
-                        <button
-                            type="button"
-                            className={cn(
-                                "cursor-pointer rounded-full border border-transparent px-3 py-1 text-lg font-medium transition-colors hover:border-brand-secondary/40 hover:text-brand-secondary",
-                                item.value === tab
-                                    ? "border-brand-secondary/50 text-brand-secondary"
-                                    : "text-fd-muted-foreground",
-                            )}
-                            onClick={() => setTab(item.value)}
-                        >
-                            {item.name}
-                        </button>
-                    </Fragment>
+            <fieldset
+                className={cn(styles.choiceTabs, styles.writingTabs)}
+                aria-label="Story language"
+            >
+                {WritingTabs.map(({ name, value }) => (
+                    <button
+                        key={value}
+                        type="button"
+                        aria-pressed={value === tab}
+                        onClick={() => setTab(value)}
+                    >
+                        {name}
+                    </button>
                 ))}
-            </div>
+            </fieldset>
             {activeTab && (
-                <Markdown className="text-center text-fd-muted-foreground mb-6">
+                <Markdown className="mb-4 text-fd-muted-foreground">
                     {t(activeTab.descriptionKey)}
                 </Markdown>
             )}
