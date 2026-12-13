@@ -1,0 +1,145 @@
+---
+title: Items
+description: "Define items in Pixi’VN Inventory: value, categories, unique items, stack limits, tradable and locked items, and properties that change during the game."
+---
+
+An `item` is the definition of something that characters and shops can own: an apple, a key, a sword. The definition does not say who owns it or how many units exist: that is the job of the <DynamicLink href="/inventory/inventories">inventories</DynamicLink>.
+
+## 初始化
+
+To initialize an `item`, create a new instance of the [`ItemBaseModel`](/jsdoc/pixi-vn-inventory/index/classes/ItemBaseModel) class (or your [custom class](#custom-class)), or write a plain object, and add it with [`RegisteredItems.add`](/jsdoc/pixi-vn-inventory/index/namespaces/RegisteredItems/functions/add) when the game is initialized.
+
+:::warning
+
+[`RegisteredItems.add`](/jsdoc/pixi-vn-inventory/index/namespaces/RegisteredItems/functions/add) is **required**: an item that is not registered cannot be added to any inventory.
+
+:::
+
+```ts title="content/items.ts"
+import { ItemBaseModel, RegisteredItems } from "@drincs/pixi-vn-inventory";
+
+export const apple = new ItemBaseModel("apple", {
+    name: "Apple",
+    value: 10,
+    categories: ["food"],
+    icon: "apple_icon",
+});
+
+export const sword = new ItemBaseModel("sword", {
+    name: "Sword",
+    value: 120,
+    unique: true,
+    categories: ["weapons", "steel"],
+});
+
+RegisteredItems.add([
+    apple,
+    sword,
+    // a plain object works too
+    { id: "key", name: "Old key", value: 0, tradable: false },
+]);
+```
+
+Registering an item does not create any unit of it.
+
+## Properties
+
+| Property     | Default  | 说明                                                                                                                                                     |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`         | required | Unique identifier of the item.                                                                                                                         |
+| `name`       | required | Name of the item.                                                                                                                                      |
+| `value`      | required | Reference value (a number greater than or equal to 0). <DynamicLink href="/inventory/shops#prices">Shops</DynamicLink> calculate their prices from it. |
+| `unique`     | `false`  | At most one unit can exist in the whole game.                                                                                                          |
+| `maxStack`   | none     | Maximum quantity that a single inventory can hold.                                                                                                     |
+| `tradable`   | `true`   | If `false`, shops never buy, sell or restock it. It can still be given and transferred.                                                                |
+| `unlocked`   | `true`   | If `false`, the item is hidden from lists and cannot be traded. The units already owned are kept.                                                      |
+| `categories` | `[]`     | Tags used to filter items and to define shop rules.                                                                                                    |
+
+`ItemBaseModel` also accepts some optional information for your UI: `description`, `icon`, `image`, `rarity`, `weight` and `discardable`. The library stores them but does not use them.
+
+Invalid definitions (for example a negative `value`) are rejected by `RegisteredItems.add` with an error.
+
+## 获取
+
+```ts
+import { RegisteredItems } from "@drincs/pixi-vn-inventory";
+
+const apple = RegisteredItems.get("apple");
+const exists = RegisteredItems.has("apple");
+const ids = RegisteredItems.keys();
+```
+
+[`RegisteredItems.values`](/jsdoc/pixi-vn-inventory/index/namespaces/RegisteredItems/functions/values) returns the registered items, optionally filtered:
+
+```ts
+// items with at least one of these categories
+RegisteredItems.values({ categories: ["weapons", "armor"] });
+// items with all these categories
+RegisteredItems.values({ categories: ["weapons", "steel"], categoryMatch: "all" });
+// any other condition
+RegisteredItems.values({ tradable: true, predicate: (item) => item.value > 50 });
+```
+
+## Edit during the game
+
+`value`, `unlocked` and `categories` can change during the game. These changes are validated, saved with the game, rewound with "go back" and reset when a new game starts. The other properties are read-only.
+
+```ts tab="Typescript" title="index.ts" groupId="narrative_language"
+import { RegisteredItems, type ItemBaseModel } from "@drincs/pixi-vn-inventory";
+
+const sword = RegisteredItems.get<ItemBaseModel>("sword")!;
+sword.value = 150;
+sword.unlocked = false;
+sword.addCategory("legendary");
+sword.removeCategory("steel");
+sword.value = undefined; // back to the initial value
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+# edit item sword value 150
+# lock item sword
+# unlock item sword
+# add category legendary to item sword
+# remove category steel from item sword
+```
+
+:::info
+
+`categories` is a read-only array: to replace it, assign a new array (`item.categories = ["food"]`) instead of using `push`.
+
+:::
+
+Categories are read every time they are needed, so a change affects immediately filters, <DynamicLink href="/inventory/shops#catalog">shop catalogs</DynamicLink> and prices.
+
+### ink variables
+
+| Variable                              | Value                                                           |
+| ------------------------------------- | --------------------------------------------------------------- |
+| `{\<item>_value}`    | Current value, for example `{sword_value}`.                     |
+| `{\<item>_unlocked}` | `true` if the item is unlocked, for example `{sword_unlocked}`. |
+
+## 其他功能
+
+You can extend [`ItemBaseModel`](/jsdoc/pixi-vn-inventory/index/classes/ItemBaseModel) to add the properties of your game:
+
+```ts title="models/GameItem.ts"
+import { ItemBaseModel, type ItemBaseModelProps } from "@drincs/pixi-vn-inventory";
+
+export class GameItem extends ItemBaseModel {
+    constructor(id: string, props: ItemBaseModelProps & { requiredLevel?: number }) {
+        super(id, props);
+        this.requiredLevel = props.requiredLevel ?? 0;
+    }
+    readonly requiredLevel: number;
+
+    // a property that changes during the game must be stored to be saved
+    get durability(): number {
+        return this.getStoredProperty<number>("durability") ?? 100;
+    }
+    set durability(value: number) {
+        this.setStoredProperty("durability", value);
+    }
+}
+```
+
+Your properties are not saved automatically. If a property changes during the game, read and write it with [`getStoredProperty`](/jsdoc/pixi-vn-inventory/index/classes/ItemBaseModel#getstoredproperty) and [`setStoredProperty`](/jsdoc/pixi-vn-inventory/index/classes/ItemBaseModel#setstoredproperty), as in the example: it is then saved, rewound and reset like the built-in properties.
