@@ -7,6 +7,7 @@ export const appName = "Pixi’VN";
 export const startRoute = "/start";
 export const inkRoute = "/ink";
 export const nqtrRoute = "/nqtr";
+export const inventoryRoute = "/inventory";
 export const faqRoute = "/faq";
 export const renpyRoute = "/renpy";
 
@@ -24,6 +25,7 @@ export const contributorRepos = [
     "pixi-vn-json",
     "nqtr",
     "nqtr-react-template",
+    "pixi-vn-inventory",
     "pixi-vn-react-template",
     "pixi-vn-wiki",
 ];

@@ -1,11 +1,19 @@
 import { routing } from "@/i18n/routing";
-import { faqSource, inkSource, nqtrSource, renpySource, source } from "@/lib/source";
+import {
+    faqSource,
+    inkSource,
+    inventorySource,
+    nqtrSource,
+    renpySource,
+    source,
+} from "@/lib/source";
 import { Image } from "fumadocs-core/framework";
 import type { DocsLayoutProps } from "fumadocs-ui/layouts/docs";
 import type { LinkItemType } from "fumadocs-ui/layouts/shared";
 import {
     Album,
     ArrowBigUpDash,
+    Backpack,
     BookOpenText,
     Bot,
     Boxes,
@@ -909,6 +917,47 @@ export async function nqtrTree(lang?: string): Promise<DocsLayoutProps["tree"]> 
     };
 }
 
+export async function inventoryTree(lang?: string): Promise<DocsLayoutProps["tree"]> {
+    const preUrl = lang ? `/${lang}` : "";
+    const t = await getTranslations({ locale: lang ?? routing.defaultLocale, namespace: "layout" });
+    return {
+        ...inventorySource.pageTree,
+        name: "Inventory",
+        children: [
+            {
+                type: "separator",
+                name: t("introduction"),
+            },
+            {
+                type: "page",
+                name: t("start"),
+                icon: <Album />,
+                url: `${preUrl}/inventory`,
+            },
+            { type: "page", name: "llms.txt", url: `/llms.txt`, icon: <Brain /> },
+            {
+                type: "separator",
+                name: t("first-steps"),
+            },
+            {
+                type: "page",
+                name: "Items",
+                url: `${preUrl}/inventory/items`,
+            },
+            {
+                type: "page",
+                name: "Inventories and money",
+                url: `${preUrl}/inventory/inventories`,
+            },
+            {
+                type: "page",
+                name: "Shops",
+                url: `${preUrl}/inventory/shops`,
+            },
+        ],
+    };
+}
+
 export async function sidebar(lang?: string): Promise<
     Partial<DocsLayoutProps["sidebar"]> & {
         enabled?: boolean;
@@ -930,6 +979,12 @@ export async function sidebar(lang?: string): Promise<
                 icon: <Image width={16} height={16} src="/nqtr.png" alt="NQTR" />,
                 description: "Navigation Quest Time Routine",
                 url: `${preUrl}/nqtr`,
+            },
+            {
+                title: "Inventory",
+                icon: <Backpack size={16} />,
+                description: "Items, money and shops",
+                url: `${preUrl}/inventory`,
             },
             {
                 title: "ink",

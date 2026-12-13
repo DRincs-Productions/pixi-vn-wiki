@@ -5,7 +5,7 @@ const siteUrl = "https://pixi-vn.com";
 // keep in sync with `lib/i18n.ts` (English is served at the root of the site, without `/en`)
 const defaultLanguage = "en";
 const languages = ["en", "it", "ru", "zh", "ja", "es", "fr", "ko", "de"];
-const sections = ["start", "ink", "faq", "nqtr", "renpy"];
+const sections = ["start", "ink", "faq", "nqtr", "inventory", "renpy"];
 
 /** date of the last commit of each file of `content/` (e.g. `content/start/assets.mdx`), read once from git */
 function readGitDates() {

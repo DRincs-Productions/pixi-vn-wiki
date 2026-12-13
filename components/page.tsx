@@ -4,6 +4,7 @@ import {
     faqSource,
     getPageMarkdownUrl,
     inkSource,
+    inventorySource,
     nqtrSource,
     renpySource,
     source,
@@ -32,7 +33,7 @@ export default async function MDXPage({
 }: {
     lang?: string;
     slug?: string[];
-    folther: "start" | "ink" | "faq" | "renpy" | "nqtr";
+    folther: "start" | "ink" | "faq" | "renpy" | "nqtr" | "inventory";
 }) {
     let page;
     let pageBase;
@@ -56,6 +57,10 @@ export default async function MDXPage({
         case "nqtr":
             page = nqtrSource.getPage(slug, lang);
             pageBase = nqtrSource.getPage(slug);
+            break;
+        case "inventory":
+            page = inventorySource.getPage(slug, lang);
+            pageBase = inventorySource.getPage(slug);
             break;
         default:
             notFound();

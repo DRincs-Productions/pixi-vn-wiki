@@ -1,6 +1,6 @@
 import { baseUrl } from "@/lib/metadata";
 import { discordUrl, gitConfig } from "@/lib/shared";
-import { docsLlms, faqLlms, inkLlms, nqtrLlms, renpyLlms } from "@/lib/source";
+import { docsLlms, faqLlms, inkLlms, inventoryLlms, nqtrLlms, renpyLlms } from "@/lib/source";
 
 export const revalidate = false;
 
@@ -28,6 +28,7 @@ export async function GET() {
         index(inkLlms).then((t) => t.replaceAll("# Docs", "## ink language integration")),
         index(renpyLlms).then((t) => t.replaceAll("# Docs", "## Ren'py language integration")),
         index(nqtrLlms).then((t) => t.replaceAll("# Docs", "## NQTR")),
+        index(inventoryLlms).then((t) => t.replaceAll("# Docs", "## Inventory")),
         index(faqLlms).then((t) => t.replaceAll("# Docs", "## FAQ")),
     ]);
 

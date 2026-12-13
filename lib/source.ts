@@ -13,6 +13,7 @@ import {
     faqRoute,
     fullRehypeCodeOptions,
     inkRoute,
+    inventoryRoute,
     nqtrRoute,
     renpyRoute,
     startRoute,
@@ -82,6 +83,18 @@ const faqDocs = defineDocs({
 
 const nqtrDocs = defineDocs({
     dir: "content/nqtr",
+    docs: {
+        async: true,
+        lastModified: true,
+        schema: pageSchema,
+        postprocess,
+        mdxOptions: defaultPreset([remarkDirective, remarkDirectiveAdmonition]),
+    },
+    meta: { schema: metaSchema },
+});
+
+const inventoryDocs = defineDocs({
+    dir: "content/inventory",
     docs: {
         async: true,
         lastModified: true,
@@ -213,7 +226,15 @@ export const nqtrSource = loader({
     i18n,
 });
 
-export type MarkdownSection = "start" | "ink" | "faq" | "nqtr" | "renpy";
+export const inventorySource = loader({
+    baseUrl: inventoryRoute,
+    source: inventoryDocs.toFumadocsSource(),
+    plugins: [],
+    icon: lucideIcon,
+    i18n,
+});
+
+export type MarkdownSection = "start" | "ink" | "faq" | "nqtr" | "inventory" | "renpy";
 
 /** the source (loader) of each section of the docs */
 export const sectionSources = {
@@ -221,6 +242,7 @@ export const sectionSources = {
     ink: inkSource,
     faq: faqSource,
     nqtr: nqtrSource,
+    inventory: inventorySource,
     renpy: renpySource,
 } satisfies Record<MarkdownSection, unknown>;
 
@@ -272,6 +294,7 @@ const sections = {
     ink: createSection(inkSource),
     faq: createSection(faqSource),
     nqtr: createSection(nqtrSource),
+    inventory: createSection(inventorySource),
     renpy: createSection(renpySource),
 } satisfies Record<MarkdownSection, unknown>;
 
@@ -280,6 +303,7 @@ export const docsLlms = sections.start.llms;
 export const inkLlms = sections.ink.llms;
 export const faqLlms = sections.faq.llms;
 export const nqtrLlms = sections.nqtr.llms;
+export const inventoryLlms = sections.inventory.llms;
 export const renpyLlms = sections.renpy.llms;
 
 /**
@@ -299,7 +323,7 @@ export function getPageMarkdownUrl(page: { slugs: string[] }, section: MarkdownS
 
 /** `/en/ink/intro.md` (a file of `llms()`) -> `/llms.mdx/docs/ink/intro/content.md`, `undefined` if it is not a page. */
 function markdownUrlFromPageUrl(url: string) {
-    const match = /^\/en\/(start|ink|faq|nqtr|renpy)((?:\/.*)?)\.md$/.exec(url);
+    const match = /^\/en\/(start|ink|faq|nqtr|inventory|renpy)((?:\/.*)?)\.md$/.exec(url);
     if (!match) return;
     const slugs = match[2].split("/").filter(Boolean);
     return getPageMarkdownUrl({ slugs }, match[1] as MarkdownSection).url;
