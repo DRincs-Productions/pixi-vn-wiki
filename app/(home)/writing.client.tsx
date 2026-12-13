@@ -36,7 +36,7 @@ export function Writing({
         <div className="col-span-full">
             <fieldset
                 className={cn(styles.choiceTabs, styles.writingTabs)}
-                aria-label="Story language"
+                aria-label={t("tabs_label")}
             >
                 {WritingTabs.map(({ name, value }) => (
                     <button

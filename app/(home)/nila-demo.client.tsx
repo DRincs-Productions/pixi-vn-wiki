@@ -1,25 +1,27 @@
 "use client";
 
 import { Volume2, VolumeX } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./home.module.css";
 
 const expressions = [
-    ["hello", "Hello"],
-    ["happy", "Happy"],
-    ["surprised", "Surprised"],
-    ["thinking", "Thinking"],
-    ["curious", "Curious"],
-    ["wink", "Wink"],
-    ["smooth", "Lip-sync"],
-    ["physics", "Physics"],
-    ["wave", "Wave"],
+    "hello",
+    "happy",
+    "surprised",
+    "thinking",
+    "curious",
+    "wink",
+    "smooth",
+    "physics",
+    "wave",
 ] as const;
 
 type NilaRuntime = Awaited<ReturnType<typeof import("./nila-runtime").startNila>>;
 
 export function NilaDemo() {
+    const t = useTranslations("Nila");
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const runtimeRef = useRef<NilaRuntime | null>(null);
     const [ready, setReady] = useState(false);
@@ -73,20 +75,26 @@ export function NilaDemo() {
     }, []);
 
     return (
-        <figure className={styles.nilaDemo} aria-label="NILA, the Rigby2D mascot, animated live">
+        <figure className={styles.nilaDemo} aria-label={t("label")}>
             <div className={styles.nilaStage}>
                 <canvas ref={canvasRef} aria-hidden />
                 {!ready && (
                     <Image
                         src="/home/nila/thumbnail.png"
-                        alt="NILA, the Rigby2D mascot"
+                        alt={t("image_alt")}
                         fill
                         sizes="(max-width: 700px) 90vw, 480px"
                         unoptimized
                     />
                 )}
                 <div className={styles.nilaSpeech} aria-live="polite">
-                    {expression.line && <span>{expression.line}</span>}
+                    {expression.line && (
+                        <span>
+                            {t.has(`line_${expression.name}`)
+                                ? `“${t(`line_${expression.name}`)}”`
+                                : expression.line}
+                        </span>
+                    )}
                 </div>
                 <button
                     className={styles.nilaSound}
@@ -99,32 +107,34 @@ export function NilaDemo() {
                     }}
                 >
                     {sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
-                    {sound ? "Sound on" : "Sound off"}
+                    {sound ? t("sound_on") : t("sound_off")}
                 </button>
                 <div className={styles.nilaStatus}>
                     <span className={styles.nilaLive}>
                         <span data-live={ready} aria-hidden />
-                        {failed ? "NILA’s animation is unavailable." : "Live: Rigby2D runtime"}
+                        {failed ? t("unavailable") : t("live")}
                     </span>
                     {cost !== undefined && (
-                        <span className={styles.nilaCost}>{cost.toFixed(2)} ms per frame</span>
+                        <span className={styles.nilaCost}>
+                            {t("frame_cost", { cost: cost.toFixed(2) })}
+                        </span>
                     )}
                 </div>
             </div>
             <figcaption className={styles.nilaCaption}>
                 <fieldset
                     className={styles.nilaControls}
-                    aria-label="NILA’s expressions"
+                    aria-label={t("expressions_label")}
                     disabled={!ready}
                 >
-                    {expressions.map(([name, label]) => (
+                    {expressions.map((name) => (
                         <button
                             key={name}
                             type="button"
                             aria-pressed={expression.name === name}
                             onClick={() => runtimeRef.current?.play(name)}
                         >
-                            {label}
+                            {t(`expression_${name}`)}
                         </button>
                     ))}
                 </fieldset>

@@ -27,17 +27,15 @@ export function Hero() {
             <div className={styles.heroLayout}>
                 <div className={styles.heroCopy}>
                     <h1 id="home-title">
-                        Stories are
-                        <br />
-                        meant to be <em>played.</em>
+                        {t.rich("headline", {
+                            br: () => <br />,
+                            em: (chunks) => <em>{chunks}</em>,
+                        })}
                     </h1>
-                    <p>
-                        Pixi’VN is an open-source game engine for visual novels, interactive
-                        fiction, point-and-click adventures, and gal games.
-                    </p>
+                    <p>{t("hero_description")}</p>
                     <div className={styles.actions}>
                         <DynamicLink className={styles.primary} href="/start">
-                            <BookOpenText aria-hidden /> Read the docs
+                            <BookOpenText aria-hidden /> {t("read_docs")}
                         </DynamicLink>
                         <a
                             className={styles.discord}
@@ -57,7 +55,7 @@ export function Hero() {
                         className={styles.mascot}
                     />
                     <iframe key={url} src={url} title={t(demo.label)} allowFullScreen />
-                    <fieldset className={styles.demoChoices} aria-label="Choose a demo">
+                    <fieldset className={styles.demoChoices} aria-label={t("choose_demo")}>
                         {demos.map(({ label, Icon }, index) => (
                             <button
                                 key={label}

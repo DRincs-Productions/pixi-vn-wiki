@@ -3,6 +3,7 @@
 import { DenoIcon } from "@/components/ui/icons";
 import { Check, Copy, Download, Gamepad2, Terminal as TerminalIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import styles from "./home.module.css";
 
@@ -34,6 +35,7 @@ const tools = [
 ] as const;
 
 export function Terminal() {
+    const t = useTranslations("Terminal");
     const [active, setActive] = useState(0);
     const [copy, setCopy] = useState<{ command: string; done: boolean }>();
     const [run, setRun] = useState(0);
@@ -69,10 +71,10 @@ export function Terminal() {
 
     return (
         <>
-            <p>Choose your tooling, install it, and run the starter.</p>
+            <p>{t("intro")}</p>
             <fieldset
                 className={`${styles.choiceTabs} ${styles.toolTabs}`}
-                aria-label="Project tooling"
+                aria-label={t("tooling_label")}
             >
                 {tools.map(({ icon: Icon, label }, index) => (
                     <button
@@ -94,30 +96,29 @@ export function Terminal() {
                 ))}
             </fieldset>
             <a className={styles.textLink} href={href}>
-                <Download aria-hidden /> Install {label}
+                <Download aria-hidden /> {t("install", { tool: label })}
             </a>
             <div className={styles.terminalControls}>
                 <button
                     className={styles.terminalReplay}
                     type="button"
                     onClick={() => setRun((current) => current + 1)}
-                    aria-label="Try it out: replay the terminal demo"
+                    aria-label={t("try_it_label")}
                 >
-                    Try it out
+                    {t("try_it")}
                 </button>
                 <div className={styles.terminalCopy}>
                     <code>
                         {command.slice(0, commandStart)}{" "}
                         <span>{command.slice(commandStart + 1)}</span>
                     </code>
-                    <button type="button" onClick={copyCommand} aria-label="Copy starter command">
+                    <button type="button" onClick={copyCommand} aria-label={t("copy_label")}>
                         {feedback?.done ? <Check aria-hidden /> : <Copy aria-hidden />}
                     </button>
                 </div>
             </div>
             <small className={styles.terminalStatus} role="status">
-                {feedback &&
-                    (feedback.done ? "Command copied" : "Select the command to copy it manually")}
+                {feedback && (feedback.done ? t("copied") : t("copy_failed"))}
             </small>
             <div
                 className={styles.terminal}
@@ -128,7 +129,7 @@ export function Terminal() {
             >
                 <div className={styles.stageBar}>
                     <span>
-                        <TerminalIcon aria-hidden /> Terminal
+                        <TerminalIcon aria-hidden /> {t("terminal")}
                     </span>
                     <span className={styles.terminalLight} aria-hidden />
                 </div>
@@ -144,21 +145,21 @@ export function Terminal() {
                     </code>
                     <div className={styles.terminalPrompts}>
                         <div>
-                            <b>◇</b> Project name
-                            <br />│ My Game
+                            <b>◇</b> {t("project_name")}
+                            <br />│ {t("project_name_value")}
                         </div>
                         <div>
-                            <b>◆</b> Choose a game template
-                            <br />│ ● Visual Novel
-                            <br />│ ○ Point &amp; Click
-                            <br />│ ○ Interactive Fiction
+                            <b>◆</b> {t("choose_template")}
+                            <br />│ ● {t("template_visual_novel")}
+                            <br />│ ○ {t("template_point_and_click")}
+                            <br />│ ○ {t("template_interactive_fiction")}
                         </div>
                     </div>
                     <div className={styles.terminalLaunch}>
                         <strong>
-                            <Gamepad2 /> Pixi’VN Preview
+                            <Gamepad2 /> {t("preview_title")}
                         </strong>
-                        <span>New game launched!</span>
+                        <span>{t("launched")}</span>
                     </div>
                 </div>
             </div>

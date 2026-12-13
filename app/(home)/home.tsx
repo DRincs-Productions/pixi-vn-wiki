@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/icons";
 import { homeDescription } from "@/lib/metadata";
 import { ArrowUpRight, Braces, CodeXml, Gamepad2, Monitor } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import DynamicLink from "@/components/dynamiclink";
 import styles from "./home.module.css";
@@ -70,67 +71,58 @@ const distributionPlatforms = [
     { name: "Google Play", href: "/start/distribution-desktop-mobile", Logo: GooglePlayLogo },
 ];
 
-export default function Home() {
+export default async function Home() {
+    const t = await getTranslations("HomePage");
+    const tWorkflow = await getTranslations("Workflow");
+    const tRigs = await getTranslations("Rigs");
+    const tInterface = await getTranslations("Interface");
+    const tAi = await getTranslations("AI");
+
     return (
         <main className={styles.home}>
             <Hero />
             <div className={styles.content}>
                 <section className={styles.manifesto} aria-labelledby="home-manifesto">
                     <h2 id="home-manifesto">
-                        A <span>story-first</span> engine, built from the ground up.
+                        {t.rich("manifesto_title", {
+                            highlight: (chunks) => <span>{chunks}</span>,
+                        })}
                     </h2>
                     <div className={styles.manifestoCopy}>
-                        <p>
-                            Building a story-driven game shouldn’t mean carrying the weight of an
-                            engine built for shooters. Pixi’VN starts with what these games need:
-                            branching stories, expressive characters, and interfaces that respond to
-                            the narrative.
-                        </p>
-                        <p>
-                            Its modular design brings together proven game and web technologies, so
-                            you can customize each part and spend your time building what makes your
-                            game unique.
-                        </p>
+                        <p>{t("manifesto_1")}</p>
+                        <p>{t("manifesto_2")}</p>
                     </div>
                 </section>
 
                 <section aria-labelledby="home-workflow">
                     <h2 id="home-workflow" className={styles.sectionTitle}>
-                        From first line to launch.
+                        {tWorkflow("title")}
                     </h2>
                     <Workflow>
                         <li className={`${styles.step} ${styles.centeredStep}`}>
                             <span className={styles.stepNumber} aria-hidden>
                                 1
                             </span>
-                            <h3>Create it with one command.</h3>
+                            <h3>{tWorkflow("create_title")}</h3>
                             <Terminal />
                         </li>
                         <li className={`${styles.step} ${styles.centeredStep}`}>
                             <span className={styles.stepNumber} aria-hidden>
                                 2
                             </span>
-                            <h3>Choose your story language.</h3>
+                            <h3>{tWorkflow("language_title")}</h3>
                             <AnybodyCanWrite />
                         </li>
                         <li className={`${styles.step} ${styles.shipping}`}>
                             <span className={styles.stepNumber} aria-hidden>
                                 3
                             </span>
-                            <h3>Take your game beyond the browser.</h3>
+                            <h3>{tWorkflow("ship_title")}</h3>
                             <div>
-                                <p>
-                                    Roves is a cross-platform runtime built for games. Bring your
-                                    web game to desktop, Android, and iOS, with console support in
-                                    development.
-                                </p>
-                                <p className="text-sm">
-                                    Manage platform settings from one project configuration. Add
-                                    diagnostics, mods and DLC, AI playtesting via MCP, or Steamworks
-                                    features when your game needs them.
-                                </p>
+                                <p>{tWorkflow("ship_description")}</p>
+                                <p className="text-sm">{tWorkflow("ship_details")}</p>
                                 <a className={styles.textLink} href="https://roves.pixi-vn.com/">
-                                    Explore Roves <ArrowUpRight aria-hidden />
+                                    {tWorkflow("explore_roves")} <ArrowUpRight aria-hidden />
                                 </a>
                             </div>
                             <Image
@@ -138,7 +130,7 @@ export default function Home() {
                                 width={1536}
                                 height={512}
                                 sizes="(max-width: 700px) 80vw, (max-width: 1328px) 44vw, 544px"
-                                alt="A laptop and landscape smartphone showing the Pixi’VN mascot in the same underwater visual novel scene, beside a controller and falling cherry petals"
+                                alt={tWorkflow("ship_image_alt")}
                                 className={`${styles.featureImage} ${styles.shippingImage}`}
                             />
                             <div className={styles.shippingPlatforms}>
@@ -157,18 +149,14 @@ export default function Home() {
                     aria-labelledby="home-rigs"
                 >
                     <div className={styles.featureCopy}>
-                        <h2 id="home-rigs">Give your characters a life of their own.</h2>
-                        <p>
-                            Bring skeletal rigs and expressive 2D characters into the scene with
-                            Rigby2D, Spine, or Live2D. Play animation tracks, swap appearances, and
-                            cue character reactions from the story.
-                        </p>
+                        <h2 id="home-rigs">{tRigs("title")}</h2>
+                        <p>{tRigs("description")}</p>
                         <div className={styles.rigLinks}>
                             {rigs.map(({ name, href, Logo, logo, darkLogo, width, height }) => (
                                 <DynamicLink
                                     key={name}
                                     href={href}
-                                    aria-label={`Read the ${name} guide`}
+                                    aria-label={tRigs("guide_label", { name })}
                                 >
                                     {Logo ? (
                                         <Logo width={width} height={height} aria-hidden />
@@ -207,18 +195,9 @@ export default function Home() {
                     aria-labelledby="home-interface"
                 >
                     <div className={styles.featureCopy}>
-                        <h2 id="home-interface">Stravolgi l’interfaccia di base.</h2>
-                        <p>
-                            Start with fully working menus, dialogue, inventories, and settings, all
-                            with a simple default design. Describe the style you want in a prompt,
-                            and a coding agent can rework the visuals, layouts, and interactions,
-                            then test the details in your running game.
-                        </p>
-                        <p>
-                            The React templates use shadcn/ui, Tailwind CSS, Base UI, and Motion.
-                            They give you an open canvas to make your own, with a large ecosystem of
-                            compatible components, plugins, and integrations.
-                        </p>
+                        <h2 id="home-interface">{tInterface("title")}</h2>
+                        <p>{tInterface("description")}</p>
+                        <p>{tInterface("description_2")}</p>
                         <div className={styles.pills}>
                             {interfaceTools.map(({ name, href, Icon }) => (
                                 <a key={name} href={href}>
@@ -232,18 +211,9 @@ export default function Home() {
 
                 <section className={styles.feature} aria-labelledby="home-ai">
                     <div className={styles.featureCopy}>
-                        <h2 id="home-ai">Give your AI a play button.</h2>
-                        <p>
-                            Pixi’VN’s Agent Skills teach coding assistants how to use the engine’s
-                            features, from writing dialogue and branching choices in ink to setting
-                            up saves, interfaces, and animations.
-                        </p>
-                        <p>
-                            With Chrome DevTools MCP and Pixi’VN’s development-only testing API, an
-                            agent can play through branches in a real browser, query specific game
-                            state to keep token use low, and read console errors and warnings,
-                            including those reported by ink.
-                        </p>
+                        <h2 id="home-ai">{tAi("title")}</h2>
+                        <p>{tAi("description")}</p>
+                        <p>{tAi("description_2")}</p>
                         <div className={styles.pills}>
                             {agents.map(({ name, href, Icon }) => (
                                 <a key={name} href={href}>
@@ -256,27 +226,27 @@ export default function Home() {
                             className={styles.textLink}
                             href="https://github.com/ChromeDevTools/chrome-devtools-mcp"
                         >
-                            Explore Chrome DevTools MCP <ArrowUpRight aria-hidden />
+                            {tAi("explore_devtools")} <ArrowUpRight aria-hidden />
                         </a>
                         <DynamicLink className={styles.textLink} href="/start#agent-skills">
-                            Install Agent Skills <ArrowUpRight aria-hidden />
+                            {tAi("install_skills")} <ArrowUpRight aria-hidden />
                         </DynamicLink>
                     </div>
                     <div className={styles.visual}>
                         <div className={styles.stageBar}>
                             <span>
-                                <CodeXml aria-hidden /> Browser playtest
+                                <CodeXml aria-hidden /> {tAi("playtest_title")}
                             </span>
                         </div>
                         <ol className={styles.playtest}>
                             <li>
-                                <Monitor aria-hidden /> <span>Open the game in Chrome</span>
+                                <Monitor aria-hidden /> <span>{tAi("playtest_open")}</span>
                             </li>
                             <li>
-                                <Gamepad2 aria-hidden /> <span>Play through a branch</span>
+                                <Gamepad2 aria-hidden /> <span>{tAi("playtest_play")}</span>
                             </li>
                             <li>
-                                <Braces aria-hidden /> <span>Inspect the resulting game state</span>
+                                <Braces aria-hidden /> <span>{tAi("playtest_inspect")}</span>
                             </li>
                         </ol>
                         <Image
@@ -284,7 +254,7 @@ export default function Home() {
                             width={1440}
                             height={600}
                             sizes="(max-width: 700px) 90vw, (max-width: 1328px) 48vw, 600px"
-                            alt="An AI agent selects a dialogue choice in a separate browser game and receives the game state in return"
+                            alt={tAi("playtest_image_alt")}
                             className={styles.playtestImage}
                         />
                     </div>

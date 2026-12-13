@@ -27,7 +27,7 @@ export async function Contributing() {
                     href={kofiUrl}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label="Support Pixi’VN on Ko-fi"
+                    aria-label={t("kofi_label")}
                 >
                     <KofiLogo className="h-8 w-auto" />
                 </a>
@@ -107,7 +107,7 @@ type CommunityPerson = {
     avatarUrl?: string;
 } & ({ count: number; unit: "coffee" | "contribution" } | { count?: undefined });
 
-function CommunityGroup({
+async function CommunityGroup({
     variant,
     title,
     people,
@@ -116,6 +116,7 @@ function CommunityGroup({
     title: string;
     people: CommunityPerson[];
 }) {
+    const t = await getTranslations("Contributing");
     const compact = variant === "translators";
 
     return (
@@ -155,16 +156,12 @@ function CommunityGroup({
                                         {person.unit === "coffee" && (
                                             <KofiIcon className="size-4" aria-hidden="true" />
                                         )}
-                                        {person.unit === "coffee" ? (
-                                            <>
-                                                {person.count}
-                                                <span>
-                                                    {person.count === 1 ? " coffee" : " coffees"}
-                                                </span>
-                                            </>
-                                        ) : (
-                                            `${person.count.toLocaleString("en")} ${person.count === 1 ? "contribution" : "contributions"}`
-                                        )}
+                                        {person.unit === "coffee"
+                                            ? t.rich("coffees", {
+                                                  count: person.count,
+                                                  unit: (chunks) => <span>{chunks}</span>,
+                                              })
+                                            : t("contributions", { count: person.count })}
                                     </span>
                                 )}
                             </>
