@@ -1,6 +1,12 @@
 "use client";
 
-import { MatkDownIcon, PixiJSIcon, TanstackIcon, ViteIcon } from "@/components/ui/icons";
+import {
+    AnimeJsIcon,
+    MatkDownIcon,
+    PixiJSIcon,
+    TanstackIcon,
+    ViteIcon,
+} from "@/components/ui/icons";
 import Image from "next/image";
 import { useState } from "react";
 import styles from "./home.module.css";
@@ -17,7 +23,7 @@ const stack = [
     },
     {
         name: "Anime.js",
-        Icon: "/home/animejs.svg",
+        Icon: AnimeJsIcon,
         heading: "Animate on a timeline",
         description:
             "Fine-tune every animation with Anime.js, from keyframes and timing to easing. Use the visual editor to scrub the timeline and adjust details while PixiJS’s ticker drives playback. Pixi’VN also includes ready-to-use transitions and effects.",
@@ -68,17 +74,7 @@ export function Wrappers() {
                         aria-pressed={index === active}
                         onClick={() => setActive(index)}
                     >
-                        {typeof Icon === "string" ? (
-                            <Image
-                                src={Icon}
-                                alt=""
-                                width={27}
-                                height={27}
-                                className="invert dark:invert-0"
-                            />
-                        ) : (
-                            <Icon aria-hidden />
-                        )}
+                        <Icon aria-hidden />
                         {name}
                     </button>
                 ))}

@@ -10,6 +10,7 @@ import { HomeJsonLd } from "@/components/json-ld";
 import {
     BaseIcon,
     CloudeIcon,
+    CodexBlossomIcon,
     GooglePlayLogo,
     ItchLogo,
     MotionIcon,
@@ -17,6 +18,7 @@ import {
     ReactIcon,
     RedditLogo,
     ShadcnIcon,
+    SpineLogo,
     SteamLogo,
     TailwindcssIcon,
     VeniceIcon,
@@ -29,7 +31,7 @@ import styles from "./home.module.css";
 
 const agents = [
     { name: "Claude Code", href: "https://claude.com/claude-code", Icon: CloudeIcon },
-    { name: "Codex", href: "https://openai.com/codex/", Icon: "/home/codex-blossom.svg" },
+    { name: "Codex", href: "https://openai.com/codex/", Icon: CodexBlossomIcon },
     { name: "Venice", href: "https://venice.ai/", Icon: VeniceIcon },
     { name: "OpenCode", href: "https://opencode.ai/", Icon: OpenCodeIcon },
 ];
@@ -46,8 +48,7 @@ const rigs = [
     { name: "Rigby2D", logo: "rigby.svg", href: "/start/canvas-rigby2d", width: 26, height: 26 },
     {
         name: "Spine",
-        logo: "spine.svg",
-        darkLogo: "spine-bright.svg",
+        Logo: SpineLogo,
         href: "/start/canvas-spine2d",
         width: 88,
         height: 26,
@@ -163,20 +164,24 @@ export default function Home() {
                             cue character reactions from the story.
                         </p>
                         <div className={styles.rigLinks}>
-                            {rigs.map(({ name, href, logo, darkLogo, width, height }) => (
+                            {rigs.map(({ name, href, Logo, logo, darkLogo, width, height }) => (
                                 <DynamicLink
                                     key={name}
                                     href={href}
                                     aria-label={`Read the ${name} guide`}
                                 >
-                                    <Image
-                                        src={`/home/${logo}`}
-                                        alt=""
-                                        width={width}
-                                        height={height}
-                                        className={darkLogo ? "dark:hidden" : undefined}
-                                        unoptimized
-                                    />
+                                    {Logo ? (
+                                        <Logo width={width} height={height} aria-hidden />
+                                    ) : (
+                                        <Image
+                                            src={`/home/${logo}`}
+                                            alt=""
+                                            width={width}
+                                            height={height}
+                                            className={darkLogo ? "dark:hidden" : undefined}
+                                            unoptimized
+                                        />
+                                    )}
                                     {darkLogo && (
                                         <Image
                                             src={`/home/${darkLogo}`}
@@ -242,15 +247,7 @@ export default function Home() {
                         <div className={styles.pills}>
                             {agents.map(({ name, href, Icon }) => (
                                 <a key={name} href={href}>
-                                    {typeof Icon === "string" ? (
-                                        <span
-                                            aria-hidden
-                                            className={styles.agentMark}
-                                            style={{ maskImage: `url(${Icon})` }}
-                                        />
-                                    ) : (
-                                        <Icon aria-hidden />
-                                    )}
+                                    <Icon aria-hidden />
                                     {name}
                                 </a>
                             ))}

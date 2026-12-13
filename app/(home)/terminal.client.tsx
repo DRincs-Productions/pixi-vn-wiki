@@ -1,5 +1,6 @@
 "use client";
 
+import { DenoIcon } from "@/components/ui/icons";
 import { Check, Copy, Download, Gamepad2, Terminal as TerminalIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -20,8 +21,7 @@ const tools = [
     },
     {
         label: "Deno",
-        icon: "/home/deno.svg",
-        darkIcon: "/home/deno-dark.svg",
+        icon: DenoIcon,
         href: "https://docs.deno.com/runtime/getting_started/installation/",
         command: "deno create npm:pixi-vn@latest",
     },
@@ -74,9 +74,9 @@ export function Terminal() {
                 className={`${styles.choiceTabs} ${styles.toolTabs}`}
                 aria-label="Project tooling"
             >
-                {tools.map((tool, index) => (
+                {tools.map(({ icon: Icon, label }, index) => (
                     <button
-                        key={tool.label}
+                        key={label}
                         type="button"
                         aria-pressed={index === active}
                         onClick={() => {
@@ -84,25 +84,12 @@ export function Terminal() {
                             setCopy(undefined);
                         }}
                     >
-                        <Image
-                            src={tool.icon}
-                            alt=""
-                            width={20}
-                            height={20}
-                            className={"darkIcon" in tool ? "dark:hidden" : undefined}
-                            unoptimized
-                        />
-                        {"darkIcon" in tool && (
-                            <Image
-                                src={tool.darkIcon}
-                                alt=""
-                                width={20}
-                                height={20}
-                                className="hidden dark:block"
-                                unoptimized
-                            />
+                        {typeof Icon === "string" ? (
+                            <Image src={Icon} alt="" width={20} height={20} unoptimized />
+                        ) : (
+                            <Icon width={20} height={20} aria-hidden />
                         )}
-                        {tool.label}
+                        {label}
                     </button>
                 ))}
             </fieldset>
