@@ -1,0 +1,201 @@
+---
+title: Shops
+description: "Create shops in Pixi’VN Inventory: catalog, category rules, prices, buying and selling, game-specific trade rules and restocking."
+---
+
+A `shop` sells and buys <DynamicLink href="/inventory/items">items</DynamicLink>. Its money and its stock are a normal <DynamicLink href="/inventory/inventories">inventory</DynamicLink>, whose owner is the shop: every purchase moves money and items between two inventories in a single transaction.
+
+## Инициализация
+
+To initialize a `shop`, create a new instance of the [`ShopBaseModel`](/jsdoc/pixi-vn-inventory/index/classes/ShopBaseModel) class (or your [custom class](#custom-trade-rules)) and add it with [`RegisteredShops.add`](/jsdoc/pixi-vn-inventory/index/namespaces/RegisteredShops/functions/add) when the game is initialized, after its items.
+
+:::warning
+
+The ID of a shop must not be the ID of a character.
+
+:::
+
+```ts title="content/shops.ts"
+import { RegisteredShops, ShopBaseModel } from "@drincs/pixi-vn-inventory";
+
+export const market = new ShopBaseModel("market", {
+    name: "Market",
+    initialMoney: 1000,
+    initialItems: { apple: 20, water: 10 },
+    products: { apple: 100, water: 50 },
+    categoryInterests: { food: 10 },
+});
+
+export const blacksmith = new ShopBaseModel("blacksmith", {
+    name: "Blacksmith",
+    initialMoney: 500,
+    products: { shield: 2 },
+    includedCategories: ["steel"],
+    categoryTargets: { steel: 3 },
+    interest: 25,
+});
+
+RegisteredShops.add([market, blacksmith]);
+```
+
+`initialMoney` and `initialItems` are given to the shop once per game. Spending all its money or selling all its items does not give them back; a new game does.
+
+## Catalog
+
+The catalog is the list of items that a shop trades:
+
+* the items in `products`, an object `{ item: target }`;
+* plus the items with at least one category in `includedCategories`;
+* minus the items with at least one category in `excludedCategories` (exclusions always win).
+
+Locked and non-tradable items are never traded. The **target** is the stock that the shop wants to have: the shop does not buy items from the player beyond it, and the restock tries to reach it. It is the value in `products`, otherwise the highest `categoryTargets` value among the categories of the item, otherwise 0 (the shop sells it but never buys or restocks it).
+
+The category rules can change during the game, and the changes are saved:
+
+```ts tab="Typescript" title="index.ts" groupId="narrative_language"
+blacksmith.includeCategory("weapons");
+blacksmith.excludeCategory("weapons");
+blacksmith.resetCategory("weapons");
+blacksmith.interest = 30;
+blacksmith.setCategoryInterest("weapons", 35);
+blacksmith.setCategoryTarget("weapons", 2);
+blacksmith.setCategoryTarget("weapons", undefined);
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+# include category weapons in shop blacksmith
+# exclude category weapons in shop blacksmith
+# reset category weapons in shop blacksmith
+# edit shop blacksmith interest 30
+# set category weapons interest 35 in shop blacksmith
+# set category weapons target 2 in shop blacksmith
+# set category weapons target none in shop blacksmith
+```
+
+## Prices
+
+Prices are calculated from the current `value` of the item and a percentage: the highest `categoryInterests` value among the categories of the item, otherwise `interest` (20 by default). Prices are integers, rounded in favor of the shop.
+
+| Price             | Formula                          | Example (value 10, 20%) |
+| ----------------- | -------------------------------- | ----------------------- |
+| The player buys   | value + percentage, rounded up   | 12                      |
+| The player sells  | value − percentage, rounded down | 8                       |
+| The shop restocks | value, rounded up                | 10                      |
+
+```ts
+market.getBuyPrice("apple"); // 11
+market.getSellPrice("apple"); // 9
+```
+
+### ink variables
+
+| Variable                                                         | Value                                                                 |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `{\<shop>_buy_price_\<item>}`  | Price to buy one unit, for example `{market_buy_price_apple}`.        |
+| `{\<shop>_sell_price_\<item>}` | Price received for one unit, for example `{market_sell_price_apple}`. |
+
+## Buy and sell
+
+The functions ([`buy`](/jsdoc/pixi-vn-inventory/index/classes/ShopBaseModel#buy), [`sell`](/jsdoc/pixi-vn-inventory/index/classes/ShopBaseModel#sell), [`buyItems`](/jsdoc/pixi-vn-inventory/index/classes/ShopBaseModel#buyitems), [`canBuy`](/jsdoc/pixi-vn-inventory/index/classes/ShopBaseModel#canbuy), ...) are named from the point of view of the player (the customer):
+
+```ts tab="Typescript" title="index.ts" groupId="narrative_language"
+market.buy("mc", "apple", 2);
+market.sell("mc", "apple");
+market.buyItems("mc", { apple: 2, water: 1 }); // all or nothing
+market.canBuy("mc", "apple"); // check without buying
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+{ mc_money >= market_buy_price_apple:
+    # buy item apple from market
+    You buy an apple.
+- else:
+    You can't afford an apple.
+}
+# buy item water from market quantity 2
+# sell item apple to market
+```
+
+In ink, the customer is the `customerId` given to `createInventoryHandler`; add `customer \<id>` to use another one.
+
+Besides the errors of the inventories, a trade can fail with `not_in_catalog`, `item_locked`, `item_not_tradable`, `target_exceeded` (the shop does not want more units) and `trade_rejected` (a [custom rule](#custom-trade-rules)).
+
+## Show the products
+
+[`shop.getItems`](/jsdoc/pixi-vn-inventory/index/classes/ShopBaseModel#getitems) returns the products to show in your UI, each with its quantity, target and prices:
+
+```ts
+const products = market.getItems();
+// [{ id: "apple", item, quantity: 20, target: 100, buyPrice: 11, sellPrice: 9, interest: 10 }, ...]
+market.getItems({ includeOutOfStock: true }); // also the items the shop does not have
+market.getItems({ categories: ["food"] });
+```
+
+A `predicate` can hide products based on your game rules. Define it once and use it for every shop:
+
+```ts title="content/shop-filters.ts"
+import type { ShopProduct } from "@drincs/pixi-vn-inventory";
+import { GameItem } from "@/models/GameItem";
+import { player } from "@/content/player";
+
+export const forPlayerLevel = (product: ShopProduct) =>
+    !(product.item instanceof GameItem) || product.item.requiredLevel <= player.level;
+
+shop.getItems({ predicate: forPlayerLevel });
+```
+
+:::warning
+
+A filter only hides products: it does not prevent `shop.buy` from being called. To forbid a trade, use a [custom trade rule](#custom-trade-rules).
+
+:::
+
+## Custom trade rules
+
+Extend [`ShopBaseModel`](/jsdoc/pixi-vn-inventory/index/classes/ShopBaseModel) and override [`validateTrade`](/jsdoc/pixi-vn-inventory/index/classes/ShopBaseModel#validatetrade). It is called after the built-in checks, both by the `can` functions and by real trades:
+
+```ts title="models/GameShop.ts"
+import { failure, RegisteredItems, ShopBaseModel, type ShopTrade } from "@drincs/pixi-vn-inventory";
+import { GameItem } from "@/models/GameItem";
+import { player } from "@/content/player";
+
+export class GameShop extends ShopBaseModel {
+    override validateTrade(trade: ShopTrade) {
+        if (trade.type !== "buy") return undefined;
+        for (const id of Object.keys(trade.items)) {
+            const item = RegisteredItems.get(id);
+            if (item instanceof GameItem && item.requiredLevel > player.level) {
+                return failure("trade_rejected", `You need level ${item.requiredLevel}.`);
+            }
+        }
+        return undefined;
+    }
+}
+```
+
+Create all your shops with this class. Levels, reputation and quests stay in your game: the shop only asks.
+
+## Restock
+
+Shops are never restocked automatically: call [`inventory.restockShop`](/jsdoc/pixi-vn-inventory/index/variables/inventory#restockshop) or [`inventory.restockAllShops`](/jsdoc/pixi-vn-inventory/index/variables/inventory#restockallshops) when you decide, for example when a new day starts.
+
+```ts tab="Typescript" title="index.ts" groupId="narrative_language"
+import { createSeededRandom, inventory } from "@drincs/pixi-vn-inventory";
+
+inventory.restockShop("market");
+inventory.restockAllShops();
+inventory.restockAllShops({ random: createSeededRandom(day) });
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+# restock shop market
+# restock shops
+```
+
+The shop buys one unit at a time with its own money, choosing at random but favoring the items it lacks the most, until every target is reached or it can no longer afford anything. Its money never goes below zero, and items that are locked, not tradable or worth 0 are skipped.
+
+:::tip
+
+Pass a seeded random ([`createSeededRandom`](/jsdoc/pixi-vn-inventory/index/functions/createSeededRandom)) if going back and restocking again must give the same result.
+
+:::

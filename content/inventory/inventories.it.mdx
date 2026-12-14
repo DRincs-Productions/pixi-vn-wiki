@@ -1,0 +1,171 @@
+---
+title: Inventories and money
+description: Give, take and move items and money between characters and shops in Pixi’VN Inventory, read inventories, check operations before running them and group them in transactions.
+---
+
+Every character and every shop has an inventory: the money and the quantity of each <DynamicLink href="/inventory/items">item</DynamicLink> that it owns. All inventories are changed and read with the [`inventory`](/jsdoc/pixi-vn-inventory/index/variables/inventory) object.
+
+The owner of an inventory must be a registered <DynamicLink href="/start/character">character</DynamicLink> or a registered <DynamicLink href="/inventory/shops">shop</DynamicLink>. An inventory is created the first time something is added to it.
+
+## Results
+
+Every operation returns a [`result`](/jsdoc/pixi-vn-inventory/index/type-aliases/InventoryResult) instead of throwing an error:
+
+```ts
+import { inventory } from "@drincs/pixi-vn-inventory";
+
+const result = inventory.removeItem("mc", "apple", 3);
+if (!result.success) {
+    console.warn(result.code, result.message, result.details);
+}
+```
+
+When an operation fails, nothing changes. The most common [`error codes`](/jsdoc/pixi-vn-inventory/index/type-aliases/InventoryErrorCode) are:
+
+| Code                                 | Descrizione                                                 |
+| ------------------------------------ | ----------------------------------------------------------- |
+| `unknown_owner`                      | The owner is not a registered character or shop.            |
+| `unknown_item`                       | The item is not registered.                                 |
+| `invalid_quantity`, `invalid_amount` | The quantity or the amount of money is not a valid integer. |
+| `insufficient_quantity`              | The owner does not have enough units.                       |
+| `insufficient_money`                 | The owner does not have enough money.                       |
+| `max_stack_exceeded`                 | The inventory would hold more than `maxStack` units.        |
+| `unique_violation`                   | A unique item would exist more than once.                   |
+| `same_owner`                         | Source and destination of a transfer are the same.          |
+
+## Items
+
+```ts tab="Typescript" title="index.ts" groupId="narrative_language"
+import { inventory } from "@drincs/pixi-vn-inventory";
+
+inventory.addItem("mc", "apple", 3);
+inventory.removeItem("mc", "apple");
+inventory.transferItem("mc", "alice", "key");
+inventory.setQuantity("mc", "apple", 10);
+// several items at once: all or nothing
+inventory.addItems("mc", { apple: 2, water: 1 });
+inventory.removeItems("mc", { apple: 1, water: 1 });
+inventory.transferItems("mc", "alice", { apple: 2 });
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+# add item apple to mc quantity 3
+# remove item apple from mc
+# transfer item key from mc to alice
+```
+
+When the quantity is omitted it is 1. Use a transfer, not a removal followed by an addition, when an item changes owner.
+
+## Money
+
+Money is a non-negative integer.
+
+```ts tab="Typescript" title="index.ts" groupId="narrative_language"
+import { inventory } from "@drincs/pixi-vn-inventory";
+
+inventory.addMoney("mc", 50);
+inventory.removeMoney("mc", 20);
+inventory.setMoney("mc", 100);
+inventory.transferMoney("mc", "alice", 15);
+const money = inventory.getMoney("mc");
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+# add money 50 to mc
+# remove money 20 from mc
+# set money 100 to mc
+# transfer money 15 from mc to alice
+```
+
+## Read
+
+```ts
+import { inventory } from "@drincs/pixi-vn-inventory";
+
+inventory.getQuantity("mc", "apple"); // 3
+inventory.hasItem("mc", "apple", 2); // true
+inventory.hasItems("mc", { apple: 1, key: 1 });
+inventory.get("mc"); // { money: 100, items: { apple: 3, key: 1 } }
+inventory.getItems("mc"); // [{ id: "apple", quantity: 3, item: ... }, ...]
+```
+
+[`getItems`](/jsdoc/pixi-vn-inventory/index/variables/inventory#getitems) accepts the same filters as the item list:
+
+```ts
+inventory.getItems("mc", { categories: ["weapons", "armor"] });
+inventory.getItems("mc", { categories: ["weapons", "steel"], categoryMatch: "all" });
+inventory.getItems("mc", { tradable: true, unique: false });
+inventory.getItems("mc", { predicate: (item, quantity) => quantity > 1 });
+```
+
+Other useful functions: `getItemCount`, `getDistinctItemCount`, `getTotalValue`, `getNetWorth` (money plus the value of the items), `findOwners` (who owns an item) and `getTotalQuantity` (how many units exist in the whole game).
+
+Locked items are hidden from lists, snapshots and statistics. Pass `{ includeLocked: true }` to include them. Functions that ask for a specific item, such as `getQuantity` and `hasItem`, always count them.
+
+### ink variables
+
+| Variable                                                            | Value                                                  |
+| ------------------------------------------------------------------- | ------------------------------------------------------ |
+| `{\<owner>_money}`                                 | Money, for example `{mc_money}`.                       |
+| `{\<owner>_quantity_\<item>}`     | Units owned, for example `{mc_quantity_apple}`.        |
+| `{\<owner>_category_\<category>}` | Units of a category, for example `{mc_category_food}`. |
+
+```ink title="ink/start.ink"
+{ mc_quantity_key > 0:
+    You open the door with the key.
+- else:
+    The door is locked.
+}
+```
+
+## Check before running
+
+The `can` functions return the result that the operation would have, without changing anything. Use them, for example, to disable a button.
+
+```ts
+inventory.canAddItem("mc", "sword"); // { success: false, code: "unique_violation", ... }
+inventory.canRemoveItems("mc", { apple: 2 });
+inventory.canTransferItem("mc", "alice", "key");
+inventory.getAvailableCapacity("mc", "potion"); // how many units can still be added
+```
+
+## Transactions
+
+[`inventory.transaction`](/jsdoc/pixi-vn-inventory/index/variables/inventory#transaction) groups several operations: they all succeed, or nothing changes. For example, crafting a sword:
+
+```ts title="content/crafting.ts"
+import { inventory } from "@drincs/pixi-vn-inventory";
+
+export function craftSword() {
+    return inventory.transaction(() => {
+        inventory.removeItem("mc", "iron", 3);
+        inventory.removeItem("mc", "wood", 2);
+        inventory.removeMoney("mc", 50);
+        inventory.addItem("mc", "sword");
+    });
+}
+```
+
+* If an operation fails, even if you do not check its result, the whole transaction is cancelled and its failure is returned.
+* If the function throws an error, the transaction is cancelled and the error is thrown again.
+* The function must be synchronous.
+* [`inventory.canTransaction`](/jsdoc/pixi-vn-inventory/index/variables/inventory#cantransaction) checks a transaction without running it.
+
+## Events
+
+```ts
+import { inventory } from "@drincs/pixi-vn-inventory";
+
+const remove = inventory.addOnChange(({ reason, changes }) => {
+    // reason: "commit" (an operation), "restore" (a load or go back) or "clear" (a new game)
+    console.log(changes);
+});
+```
+
+The [`addOnChange`](/jsdoc/pixi-vn-inventory/index/variables/inventory#addonchange) event is fired once per successful operation or transaction, never for failed ones. Use it to update your UI.
+
+## Saves
+
+Inventories are saved with the game, rewound with "go back" and cleared when a new game starts.
+
+If you change the item definitions in an update of your game, an old save could break the new rules (for example two units of an item that is now unique). By default, such a save cannot be loaded. Set [`inventory.restorePolicy`](/jsdoc/pixi-vn-inventory/index/variables/inventory#restorepolicy) to `"report"` to load it anyway: the problems are written in the console and no item is deleted. [`inventory.validateAll`](/jsdoc/pixi-vn-inventory/index/variables/inventory#validateall) lists the problems of the current state.
