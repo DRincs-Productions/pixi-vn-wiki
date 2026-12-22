@@ -1,161 +1,73 @@
 // @ts-check
 "use strict";
 
-const https = require("https");
-const fs = require("fs");
-const path = require("path");
+const { execFile } = require("node:child_process");
+const fs = require("node:fs/promises");
+const os = require("node:os");
+const path = require("node:path");
+const { promisify } = require("node:util");
 
-const GITHUB_API_BASE = "api.github.com";
-const GITHUB_RAW_BASE =
-    "https://raw.githubusercontent.com/DRincs-Productions/pixi-vn-json/refs/heads/main/schemas";
-const SCHEMAS_REPO_PATH = "/repos/DRincs-Productions/pixi-vn-json/contents/schemas";
-const NPM_LATEST_URL = "/@drincs/pixi-vn-json/latest";
+const runGit = promisify(execFile);
+const SCHEMAS_REPO = "https://github.com/DRincs-Productions/pixi-vn-json.git";
+const NPM_LATEST_URL = "https://registry.npmjs.org/@drincs/pixi-vn-json/latest";
 
-/**
- * Makes an HTTPS GET request and resolves with the parsed JSON body.
- * @param {string} hostname
- * @param {string} urlPath
- * @param {Record<string, string>} [headers]
- * @returns {Promise<any>}
- */
-function getJSON(hostname, urlPath, headers = {}) {
-    return new Promise((resolve, reject) => {
-        const options = {
-            hostname,
-            path: urlPath,
-            headers: { Accept: "application/json", "User-Agent": "pixi-vn-wiki-build", ...headers },
-        };
-        https
-            .get(options, (res) => {
-                if (res.statusCode === 301 || res.statusCode === 302) {
-                    // follow redirect
-                    if (!res.headers.location) {
-                        return reject(
-                            new Error(
-                                `Redirect with no Location header from ${hostname}${urlPath}`,
-                            ),
-                        );
-                    }
-                    const redirectUrl = new URL(res.headers.location);
-                    return resolve(
-                        getJSON(
-                            redirectUrl.hostname,
-                            redirectUrl.pathname + redirectUrl.search,
-                            headers,
-                        ),
-                    );
-                }
-                let data = "";
-                res.on("data", (chunk) => (data += chunk));
-                res.on("end", () => {
-                    try {
-                        resolve(JSON.parse(data));
-                    } catch (err) {
-                        reject(
-                            new Error(
-                                `Failed to parse JSON from ${hostname}${urlPath}: ${err.message}`,
-                            ),
-                        );
-                    }
-                });
-            })
-            .on("error", reject);
-    });
-}
-
-/**
- * Downloads a raw text/binary file and returns it as a Buffer.
- * @param {string} url
- * @returns {Promise<Buffer>}
- */
-function downloadBuffer(url) {
-    return new Promise((resolve, reject) => {
-        const parsed = new URL(url);
-        const options = {
-            hostname: parsed.hostname,
-            path: parsed.pathname,
-            headers: { "User-Agent": "pixi-vn-wiki-build" },
-        };
-        https
-            .get(options, (res) => {
-                if (res.statusCode === 301 || res.statusCode === 302) {
-                    if (!res.headers.location) {
-                        return reject(
-                            new Error(`Redirect with no Location header fetching ${url}`),
-                        );
-                    }
-                    return resolve(downloadBuffer(res.headers.location));
-                }
-                if (res.statusCode !== 200) {
-                    return reject(new Error(`HTTP ${res.statusCode} fetching ${url}`));
-                }
-                const chunks = [];
-                res.on("data", (chunk) => chunks.push(chunk));
-                res.on("end", () => resolve(Buffer.concat(chunks)));
-            })
-            .on("error", reject);
-    });
-}
-
-/**
- * Returns the list of version folder names available in the GitHub schemas directory.
- * @returns {Promise<string[]>}
- */
-async function listVersions() {
-    const entries = await getJSON(GITHUB_API_BASE, SCHEMAS_REPO_PATH);
-    if (!Array.isArray(entries)) throw new Error("Unexpected response from GitHub Contents API");
-    return entries.filter((e) => e.type === "dir").map((e) => e.name);
-}
-
-/**
- * Fetches the latest published version of @drincs/pixi-vn-json from the npm registry.
- * @returns {Promise<string>}
- */
 async function getLatestNpmVersion() {
-    const pkg = await getJSON("registry.npmjs.org", NPM_LATEST_URL);
-    if (!pkg.version)
+    const response = await fetch(NPM_LATEST_URL);
+    if (!response.ok) {
+        throw new Error(`HTTP ${response.status} fetching ${NPM_LATEST_URL}`);
+    }
+
+    const pkg = await response.json();
+    if (typeof pkg.version !== "string" || !pkg.version) {
         throw new Error("version field missing in npm response for @drincs/pixi-vn-json");
+    }
     return pkg.version;
 }
 
 async function main() {
+    const latestVersion = await getLatestNpmVersion();
     const schemasDir = path.join(__dirname, "..", "public", "schemas");
+    const checkoutDir = await fs.mkdtemp(path.join(os.tmpdir(), "pixi-vn-json-"));
 
-    // Fetch versions from GitHub and latest from npm in parallel.
-    const [versions, latestVersion] = await Promise.all([listVersions(), getLatestNpmVersion()]);
+    try {
+        await runGit("git", ["clone", "--depth", "1", "--branch", "main", SCHEMAS_REPO, checkoutDir]);
 
-    console.log(`Found ${versions.length} schema version(s): ${versions.join(", ")}`);
-    console.log(`Latest npm version: ${latestVersion}`);
+        const sourceDir = path.join(checkoutDir, "schemas");
+        const entries = await fs.readdir(sourceDir, { withFileTypes: true });
+        const versions = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 
-    // Download all schema files in parallel.
-    await Promise.all(
-        versions.map(async (version) => {
-            const url = `${GITHUB_RAW_BASE}/${version}/schema.json`;
+        if (!versions.includes(latestVersion)) {
+            throw new Error(
+                `Latest npm version ${latestVersion} not found in GitHub schemas (${versions.join(", ")})`,
+            );
+        }
+
+        console.log(`Found ${versions.length} schema version(s): ${versions.join(", ")}`);
+        console.log(`Latest npm version: ${latestVersion}`);
+
+        for (const version of versions) {
             const destDir = path.join(schemasDir, version);
-            const destFile = path.join(destDir, "schema.json");
-
-            const buffer = await downloadBuffer(url);
-            fs.mkdirSync(destDir, { recursive: true });
-            fs.writeFileSync(destFile, buffer);
+            await fs.mkdir(destDir, { recursive: true });
+            await fs.copyFile(
+                path.join(sourceDir, version, "schema.json"),
+                path.join(destDir, "schema.json"),
+            );
             console.log(`Saved schemas/${version}/schema.json`);
-        }),
-    );
+        }
 
-    // Write latest/ as a copy of the resolved npm version's schema.
-    if (!versions.includes(latestVersion)) {
-        throw new Error(
-            `Latest npm version ${latestVersion} not found in GitHub schemas (${versions.join(", ")})`,
+        const latestDir = path.join(schemasDir, "latest");
+        await fs.mkdir(latestDir, { recursive: true });
+        await fs.copyFile(
+            path.join(schemasDir, latestVersion, "schema.json"),
+            path.join(latestDir, "schema.json"),
         );
+        console.log(`Saved schemas/latest/schema.json -> ${latestVersion}`);
+    } finally {
+        await fs.rm(checkoutDir, { recursive: true, force: true });
     }
-    const latestSrc = path.join(schemasDir, latestVersion, "schema.json");
-    const latestDir = path.join(schemasDir, "latest");
-    const latestDest = path.join(latestDir, "schema.json");
-    fs.mkdirSync(latestDir, { recursive: true });
-    fs.copyFileSync(latestSrc, latestDest);
-    console.log(`Saved schemas/latest/schema.json -> ${latestVersion}`);
 }
 
 main().catch((err) => {
     console.error(err);
-    process.exit(1);
+    process.exitCode = 1;
 });
