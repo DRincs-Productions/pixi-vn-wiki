@@ -951,6 +951,11 @@ export async function inventoryTree(lang?: string): Promise<DocsLayoutProps["tre
             },
             {
                 type: "page",
+                name: "Equipment",
+                url: `${preUrl}/inventory/equipment`,
+            },
+            {
+                type: "page",
                 name: "Shops",
                 url: `${preUrl}/inventory/shops`,
             },
