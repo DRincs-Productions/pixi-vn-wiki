@@ -32,32 +32,10 @@ export const sword = new ItemBaseModel("sword", {
     categories: ["weapons", "steel"],
 });
 
-RegisteredItems.add([
-    apple,
-    sword,
-    // a plain object works too
-    { id: "key", name: "Old key", value: 0, tradable: false },
-]);
+RegisteredItems.add(apple, sword);
 ```
 
 Registering an item does not create any unit of it.
-
-## Properties
-
-| Property     | Default  | Описание                                                                                                                                               |
-| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `id`         | required | Unique identifier of the item.                                                                                                                         |
-| `name`       | required | Name of the item.                                                                                                                                      |
-| `value`      | required | Reference value (a number greater than or equal to 0). <DynamicLink href="/inventory/shops#prices">Shops</DynamicLink> calculate their prices from it. |
-| `unique`     | `false`  | At most one unit can exist in the whole game.                                                                                                          |
-| `maxStack`   | none     | Maximum quantity that a single inventory can hold.                                                                                                     |
-| `tradable`   | `true`   | If `false`, shops never buy, sell or restock it. It can still be given and transferred.                                                                |
-| `unlocked`   | `true`   | If `false`, the item is hidden from lists and cannot be traded. The units already owned are kept.                                                      |
-| `categories` | `[]`     | Tags used to filter items and to define shop rules.                                                                                                    |
-
-`ItemBaseModel` also accepts some optional information for your UI: `description`, `icon`, `image`, `rarity`, `weight` and `discardable`. The library stores them but does not use them.
-
-Invalid definitions (for example a negative `value`) are rejected by `RegisteredItems.add` with an error.
 
 ## Получить
 
@@ -111,14 +89,11 @@ sword.value = undefined; // back to the initial value
 
 Categories are read every time they are needed, so a change affects immediately filters, <DynamicLink href="/inventory/shops#catalog">shop catalogs</DynamicLink> and prices.
 
-### ink variables
+## Другие возможности
 
-| Variable                              | Value                                                           |
-| ------------------------------------- | --------------------------------------------------------------- |
-| `{\<item>_value}`    | Current value, for example `{sword_value}`.                     |
-| `{\<item>_unlocked}` | `true` if the item is unlocked, for example `{sword_unlocked}`. |
+<Accordions>
 
-## Пользовательский класс
+<Accordion title="Пользовательский класс" id="custom-class">
 
 You can extend [`ItemBaseModel`](/jsdoc/pixi-vn-inventory/index/classes/ItemBaseModel) to add the properties of your game:
 
@@ -143,3 +118,51 @@ export class GameItem extends ItemBaseModel {
 ```
 
 Your properties are not saved automatically. If a property changes during the game, read and write it with [`getStoredProperty`](/jsdoc/pixi-vn-inventory/index/classes/ItemBaseModel#getstoredproperty) and [`setStoredProperty`](/jsdoc/pixi-vn-inventory/index/classes/ItemBaseModel#setstoredproperty), as in the example: it is then saved, rewound and reset like the built-in properties.
+
+</Accordion>
+
+<Accordion title="Queries" id="queries">
+
+To query the current state of an item, you can use the following properties:
+
+* `value`: the current reference value of the item.
+* `unlocked`: a boolean that indicates whether the item is unlocked. A locked item is hidden from lists and cannot be traded.
+
+In **ink**, the same information is available in the variables `{\<item>_value}` and `{\<item>_unlocked}`, where `\<item>` is the `id` of the item.
+
+```ts tab="Typescript" title="content/labels/start.label.ts" groupId="narrative_language"
+import { narration, newChoiceOption, newCloseChoiceOption, newLabel, type StoredChoiceInterface } from "@drincs/pixi-vn";
+import { sword } from "@/content/items";
+
+export const startLabel = newLabel("start", [
+    () => {
+        narration.dialogue = `The sword is worth ${sword.value} coins.`; // [!code focus]
+        const optionsMenu: StoredChoiceInterface[] = [];
+        if (sword.unlocked) {
+            // [!code focus]
+            optionsMenu.push(newChoiceOption("Sword unlocked", startLabel, {}));
+        }
+        if (sword.value > 100) {
+            // [!code focus]
+            optionsMenu.push(newChoiceOption("Expensive sword", startLabel, {}));
+        }
+        narration.choices = [...optionsMenu, newCloseChoiceOption("Cancel")];
+    },
+]);
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+=== start ===
+//  {sword} the id of the item
+The sword is worth {sword_value} coins.
++ {sword_unlocked} Sword unlocked
+    -> start
++ {sword_value > 100} Expensive sword
+    -> start
++ Cancel
+    -> DONE
+```
+
+</Accordion>
+
+</Accordions>
