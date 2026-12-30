@@ -5,7 +5,32 @@ description: Give, take and move items and money between characters and shops in
 
 Every character and every shop has an inventory: the money and the quantity of each <DynamicLink href="/inventory/items">item</DynamicLink> that it owns. All inventories are changed and read with the [`inventory`](/jsdoc/pixi-vn-inventory/index/variables/inventory) object.
 
-The owner of an inventory must be a registered <DynamicLink href="/start/character">character</DynamicLink> or a registered <DynamicLink href="/inventory/shops">shop</DynamicLink>. An inventory is created the first time something is added to it.
+The owner of an inventory must be a registered <DynamicLink href="/start/character">character</DynamicLink> or a registered <DynamicLink href="/inventory/shops">shop</DynamicLink>. An inventory is empty until something is added to it, unless you define an [initial inventory](#initial-inventory).
+
+## Initial inventory
+
+To choose the money and the items that a character has at the beginning of the game, use [`inventory.define`](/jsdoc/pixi-vn-inventory/index/variables/inventory#define) when the game is initialized, after the character and the items. You do not need to add them in the first label.
+
+```ts title="content/inventories.ts"
+import { inventory } from "@drincs/pixi-vn-inventory";
+import "./characters";
+import "./items";
+
+inventory.define("mc", {
+    money: 20,
+    items: { apple: 1 },
+});
+```
+
+`money` and `items` are optional. Use `equipped` to choose the <DynamicLink href="/inventory/equipment#initial-equipment">initial equipment</DynamicLink>. The initial inventory is given to the character once per game: if the player eats the apple, it does not come back; a new game gives it again.
+
+Unlike the operations below, `define` throws an error if something is wrong, for example if an item is not registered.
+
+:::info
+
+The initial inventory of a shop is set with the `initialMoney` and `initialItems` properties of the <DynamicLink href="/inventory/shops">shop</DynamicLink>.
+
+:::
 
 ## Results
 
@@ -166,6 +191,6 @@ The [`addOnChange`](/jsdoc/pixi-vn-inventory/index/variables/inventory#addonchan
 
 ## Saves
 
-Inventories are saved with the game, rewound with "go back" and cleared when a new game starts.
+Inventories are saved with the game, rewound with "go back" and reset to the initial inventories when a new game starts.
 
 If you change the item definitions in an update of your game, an old save could break the new rules (for example two units of an item that is now unique). By default, such a save cannot be loaded. Set [`inventory.restorePolicy`](/jsdoc/pixi-vn-inventory/index/variables/inventory#restorepolicy) to `"report"` to load it anyway: the problems are written in the console and no item is deleted. [`inventory.validateAll`](/jsdoc/pixi-vn-inventory/index/variables/inventory#validateall) lists the problems of the current state.
