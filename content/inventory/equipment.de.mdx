@@ -1,0 +1,127 @@
+---
+title: Equipment
+description: Equip and unequip the items of a character in Pixi’VN Inventory, define the initial equipment and decide which items can be equipped.
+---
+
+The equipment of a <DynamicLink href="/start/character">character</DynamicLink> is the list of the <DynamicLink href="/inventory/items">items</DynamicLink> in its <DynamicLink href="/inventory/inventories">inventory</DynamicLink> that it is using. It is changed and read with the [`equipment`](/jsdoc/pixi-vn-inventory/index/variables/equipment) object.
+
+## Equip
+
+```ts tab="Typescript" title="index.ts" groupId="narrative_language"
+import { equipment } from "@drincs/pixi-vn-inventory";
+
+equipment.equip("mc", "sword");
+equipment.unequip("mc", "sword");
+equipment.unequipAll("mc");
+```
+
+```ink tab="ink" title="ink/start.ink" groupId="narrative_language"
+# equip item sword to mc
+# unequip item sword from mc
+```
+
+Every operation returns a <DynamicLink href="/inventory/inventories#results">result</DynamicLink>. A character can equip only what it has: if the item is not in its inventory, `equip` fails with the code `insufficient_quantity`.
+
+An equipped item stays in the inventory. When its last unit leaves the inventory, because it is removed, sold or given to someone else, it is unequipped automatically. If the character gets it back, it must be equipped again.
+
+## Read
+
+```ts
+import { equipment } from "@drincs/pixi-vn-inventory";
+
+equipment.isEquipped("mc", "sword"); // true
+equipment.get("mc"); // ["sword"]
+equipment.getItems("mc"); // [{ id: "sword", quantity: 1, item: ... }]
+equipment.getItems("mc", { categories: ["weapons"] });
+```
+
+`getItems` accepts the same filters as <DynamicLink href="/inventory/inventories#read">`inventory.getItems`</DynamicLink>.
+
+In **ink**, use the variable `{\<character>_equipped_\<item>}`:
+
+```ink title="ink/start.ink"
+{ mc_equipped_sword:
+    The guard looks at your sword.
+- else:
+    The guard lets you in.
+}
+```
+
+## Initial equipment
+
+Use the `equipped` property of <DynamicLink href="/inventory/inventories#initial-inventory">`inventory.define`</DynamicLink>:
+
+```ts title="content/inventories.ts"
+import { inventory } from "@drincs/pixi-vn-inventory";
+
+inventory.define("mc", {
+    items: { apple: 1, sword: 1 },
+    equipped: ["sword"], // [!code focus]
+});
+```
+
+If an item in `equipped` is not in `items`, it is not equipped and a warning is written in the console.
+
+## Choose what can be equipped
+
+By itself, **any item can be equipped, as long as it is in the inventory of the character**: even an apple. Pixi’VN Inventory does not check anything else, and no category has a special meaning.
+
+It is up to you to decide which items can be equipped and when, with checks in your UI or in the code of your game. The categories of the items are useful for this.
+
+### Only some items
+
+Give a category of your choice, for example `equippable`, to the items that can be equipped, and show the button only for them:
+
+```tsx
+{item.categories?.includes("equippable") && (
+    <button onClick={() => equipment.equip("mc", item.id)}>Equip</button>
+)}
+```
+
+### One item per hand
+
+Give the category `hand` to the items that are held in the hand. Before equipping a new one, unequip the current one. With a <DynamicLink href="/inventory/inventories#transactions">transaction</DynamicLink>, if the new item cannot be equipped the character keeps the current one:
+
+```ts title="content/equip.ts"
+import { equipment, inventory, type ItemId } from "@drincs/pixi-vn-inventory";
+
+export function equipInHand(itemId: ItemId) {
+    return inventory.transaction(() => {
+        for (const { id } of equipment.getItems("mc", { categories: "hand" })) {
+            equipment.unequip("mc", id);
+        }
+        equipment.equip("mc", itemId);
+    });
+}
+```
+
+### Minimum level
+
+Add a property to your own item class and compare it with the level of the character:
+
+```ts title="content/equip.ts"
+import { type ItemId, ItemBaseModel, type ItemBaseModelProps, RegisteredItems } from "@drincs/pixi-vn-inventory";
+
+export class GameItem extends ItemBaseModel {
+    constructor(id: string, props: ItemBaseModelProps & { requiredLevel?: number }) {
+        super(id, props);
+        this.requiredLevel = props.requiredLevel ?? 0;
+    }
+    readonly requiredLevel: number;
+}
+
+export function canEquip(itemId: ItemId, level: number) {
+    const item = RegisteredItems.get(itemId);
+    return !(item instanceof GameItem) || item.requiredLevel <= level;
+}
+```
+
+:::warning
+
+A check that is only in the UI does not apply to the ink commands or to the other calls of `equipment.equip`. If a rule must always be respected, write it in a function of your game and always use that function to equip items.
+
+:::
+
+## Events and saves
+
+The equipment is saved with the inventory, rewound with "go back" and reset to the initial equipment when a new game starts. Its changes are notified by <DynamicLink href="/inventory/inventories#events">`inventory.addOnChange`</DynamicLink>.
